@@ -72,7 +72,7 @@ export class LookWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const { look, follows } = this.#saved;
     const { data } = readLook(look);
     const full = fullLook(data);
-    const { localize } = game.i18n;
+    const localize = key => game.i18n.localize(key);
     const choices = [{ value: "none", label: localize("GSRE.Window.None"), selected: !data && !follows }];
     if ( this.doc.flags.dnd5e?.item && this.doc instanceof RegionDocument ) choices.unshift({ value: FOLLOW, label: localize("GSRE.Window.Follow"), selected: follows });
     const named = Object.keys(LOOKS).map(value => ({ value, label: localize(`GSRE.Look.${value}`), selected: !follows && data?.look === value }));

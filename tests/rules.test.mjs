@@ -35,6 +35,8 @@ test("who sees a look", () => {
   assert.equal(see(), 1);
   assert.equal(see({ hidden: true }), 0);
   assert.equal(see({ hidden: true, isGM: true }), 0.5);
+  assert.equal(see({ unseen: true }), 0);
+  assert.equal(see({ unseen: true, isGM: true }), 1);
   assert.equal(see({ visibility: VISIBILITY.GAMEMASTER }), 0);
   assert.equal(see({ visibility: VISIBILITY.GAMEMASTER, isGM: true }), 1);
   assert.equal(see({ visibility: VISIBILITY.OBSERVER }), 0);

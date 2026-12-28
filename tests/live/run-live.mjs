@@ -148,6 +148,12 @@ try {
   const differ = (a, b) => Math.max(...a.map((v, i) => Math.abs(v - b[i])));
   /** How much greener than purple a colour is. */
   const green = ([r, g, b]) => g - (r + b) / 2;
+  /** The greenest of a few seconds' samples: the clouds drift, so one spot can be clear for a moment. */
+  const greenest = async (x, y, on = page) => {
+    let best = null;
+    for ( let i = 0; i < 8; i++ ) { const c = await colourAt(x, y, on); if ( !best || green(c) > green(best) ) best = c; await on.waitForTimeout(500); }
+    return best;
+  };
   const areas = (on = page) => on.evaluate(MOD => game.modules.get(MOD).api.areas(), MOD);
   const meshes = (on = page) => on.evaluate(() => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh).length);
   const videos = () => page.evaluate(async MOD => (await import(foundry.utils.getRoute(`modules/${MOD}/scripts/art.mjs`))).videoCount(), MOD);
@@ -204,6 +210,7 @@ try {
     const abom = game.actors.getName("RE Abomination"), hero = game.actors.getName("RE Hero");
     await scene.createEmbeddedDocuments("Token", [(await abom.getTokenDocument({ x: 1000, y: 900 })).toObject(), (await hero.getTokenDocument({ x: 1900, y: 1500 })).toObject()]);
     await scene.activate(); await scene.view();
+    if ( game.paused ) await game.togglePause(false, { broadcast: true }); // its banner would cover the map
   }, MOD);
   await page.waitForFunction(() => canvas.scene?.name === "RE Scene" && canvas.ready && canvas.tokens.placeables.length === 2, null, { timeout: 60000 });
   await page.evaluate(() => { ui.sidebar.collapse?.(); canvas.tokens.activate(); });
@@ -221,6 +228,8 @@ try {
   phase = "placing";
   const before = { near: await colourAt(960, 860), far: await colourAt(1600, 1000) };
   const place = async () => {
+    // Foundry scrolls the map while the pointer is near a screen edge during placement.
+    await page.mouse.move(800, 300); await pan(1300, 1000, 0.8); await settle(300);
     const count = await page.evaluate(() => canvas.scene.regions.size);
     await page.evaluate(() => {
       const token = canvas.tokens.placeables.find(t => t.document.name === "RE Abomination");
@@ -247,7 +256,7 @@ try {
   check("placing the ability from its token brings the look along", placed.flag?.look === "miasma" && placed.flag.copied && placed.token === "RE Abomination", j(placed));
   const [area] = await areas();
   check("the look is drawn with JB2A's art", area.drawn && !area.why && /\.webm$/.test(area.file), j(area));
-  const inside = await colourAt(960, 860), outside = await colourAt(1600, 1000);
+  const inside = await greenest(960, 860), outside = await colourAt(1600, 1000);
   check("the area is tinted green, and nothing outside it is", green(inside) > green(before.near) + 6 && differ(outside, before.far) < 4, j({ before, inside, outside }));
   await shot("1-reeking-corpse");
   await page.screenshot({ path: join(SHOTS, "1b-reeking-corpse-close.png"), clip: { x: 260, y: 200, width: 640, height: 600 } });
@@ -276,10 +285,10 @@ try {
     await token.document.update({ x: 1000, y: 900 }, { animate: false });
   });
   await settle(900);
-  const openSide = await colourAt(1270, 1000);
+  const openSide = await greenest(1270, 1000);
   await page.evaluate(() => canvas.scene.createEmbeddedDocuments("Wall", [{ c: [1230, 500, 1230, 1500] }]));
   await settle(1200);
-  const behind = await colourAt(1290, 1000), front = await colourAt(960, 860);
+  const behind = await colourAt(1290, 1000), front = await greenest(960, 860);
   check("it stops at a wall", green(openSide) > green(before.far) + 2 && differ(behind, before.far) < 4 && green(front) > green(before.near) + 6, j({ openSide, behind, front, bare: before.far }));
   await shot("2-stops-at-a-wall");
   await page.evaluate(() => canvas.scene.deleteEmbeddedDocuments("Wall", [], { deleteAll: true }));
@@ -321,7 +330,7 @@ try {
   check("its picture shows the look", previewed > 6, String(previewed));
   await shot("4-window");
   await page.selectOption(`${app} [name=look]`, "fire"); await loaded();
-  check("picking another look saves it and changes the area on the map", j(await flagOf(reek)) === j({ look: "fire" }) && /ground_?cracks/i.test((await areas())[0].file), j(await areas()));
+  check("picking another look saves it and changes the area on the map", j(await flagOf(reek)) === j({ look: "fire" }) && /ground_?crack/i.test((await areas())[0].file), j(await areas()));
   await page.evaluate(app => { const s = document.querySelector(`${app} range-picker[name=opacity] input[type=range]`); s.value = 0.3; s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); }, app); await settle(900);
   const tuned = await shown();
   check("a slider saves only what it changed", j(await flagOf(reek)) === j({ look: "fire", opacity: 0.3 }) && tuned.reset, j({ flag: await flagOf(reek), tuned }));
@@ -374,9 +383,9 @@ try {
   const other = await newPage();
   watch(other, "player ");
   await login(other, "RE Player");
-  await other.evaluate(() => { ui.sidebar.collapse?.(); return canvas.pan({ x: 1300, y: 1000, scale: 0.8 }); });
+  await other.evaluate(async () => { for ( const a of [...foundry.applications.instances.values()] ) if ( a.document instanceof User ) await a.close(); ui.sidebar.collapse?.(); return canvas.pan({ x: 1300, y: 1000, scale: 0.8 }); });
   await loaded(other);
-  const seen = await colourAt(960, 860, other);
+  const seen = await greenest(960, 860, other);
   check("a player sees it too", (await areas(other))[0].drawn && green(seen) > green(before.near) + 6, j(seen));
   await shot("7-player", other);
   await page.evaluate(() => canvas.tokens.placeables.find(t => t.document.name === "RE Abomination").document.update({ hidden: true })); await settle(1200);
@@ -384,6 +393,18 @@ try {
   check("hiding the creature hides it from players, and the GM sees it at half strength", !hidden.player[0]?.drawn && differ(hidden.colour, before.near) < 6 && hidden.gm[0].drawn && hidden.gm[0].opacity < 0.3, j(hidden));
   await page.evaluate(() => canvas.tokens.placeables.find(t => t.document.name === "RE Abomination").document.update({ hidden: false })); await settle(1200);
   check("showing it brings it back", (await areas(other))[0]?.drawn);
+  await page.evaluate(async () => {
+    await canvas.scene.update({ tokenVision: true, "environment.globalLight.enabled": true, "fog.mode": CONST.FOG_EXPLORATION_MODES?.INDIVIDUAL ?? 1 });
+  });
+  await settle(2000); await other.waitForFunction(() => canvas.ready && !canvas.loading); await loaded(other);
+  const inSight = (await areas(other))[0]?.drawn;
+  await page.evaluate(() => canvas.scene.createEmbeddedDocuments("Wall", [{ c: [0, 1350, 3000, 1350] }])); await settle(1500);
+  const outOfSight = { player: await areas(other), gm: await areas() };
+  await shot("7b-player-out-of-sight", other);
+  check("a creature out of a player's sight isn't given away by its look", inSight && !outOfSight.player[0]?.drawn && outOfSight.gm[0].drawn, j({ inSight, outOfSight }));
+  await page.evaluate(() => canvas.scene.deleteEmbeddedDocuments("Wall", [], { deleteAll: true })); await settle(1500);
+  check("and the look returns when the creature does", (await areas(other))[0]?.drawn);
+  await page.evaluate(() => canvas.scene.update({ tokenVision: false })); await settle(2000); await loaded();
   const refusedPlayer = await other.evaluate(async ({ MOD, reek }) => { const { api } = game.modules.get(MOD); return { problems: (await api.setMany({ [reek]: "fog" })).problems, open: await api.open(fromUuidSync(reek)) }; }, { MOD, reek }).catch(e => ({ error: e.message }));
   check("a player can't change a monster's look", (await flagOf(reek)).look === "miasma" && !refusedPlayer.open, j(refusedPlayer));
   await other.evaluate(() => game.logOut?.()).catch(() => {});
@@ -420,7 +441,7 @@ try {
   await page.evaluate(async MOD => {
     const looks = Object.keys(game.modules.get(MOD).api.looks());
     await canvas.scene.deleteEmbeddedDocuments("Token", [], { deleteAll: true });
-    const area = (look, shape) => ({ name: look, shapes: [shape], visibility: CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage", restriction: { enabled: true, type: "move" }, color: "#ff6400", flags: { [MOD]: { look } } });
+    const area = (look, shape) => ({ name: look, shapes: [shape], visibility: CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage", levels: [canvas.level.id], restriction: { enabled: true, type: "move" }, color: "#ff6400", flags: { [MOD]: { look } } });
     await canvas.scene.createEmbeddedDocuments("Region", looks.map((look, i) => area(look, { type: "circle", x: 260 + (i % 7) * 410, y: 250 + Math.floor(i / 7) * 460, radius: 180 })));
     await canvas.scene.createEmbeddedDocuments("Drawing", looks.map((look, i) => ({ x: 80 + (i % 7) * 410, y: 436 + Math.floor(i / 7) * 460, shape: { type: "r", width: 360, height: 40 }, text: look, fontSize: 32, strokeWidth: 0, strokeAlpha: 0, fillAlpha: 0, textColor: "#ffffff" })));
   }, MOD);
@@ -433,7 +454,7 @@ try {
   await page.evaluate(async MOD => {
     const looks = Object.keys(game.modules.get(MOD).api.looks());
     await canvas.scene.deleteEmbeddedDocuments("Region", [], { deleteAll: true });
-    const area = (look, shape) => ({ name: look, shapes: [shape], visibility: CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage", restriction: { enabled: true, type: "move" }, color: "#ff6400", flags: { [MOD]: { look } } });
+    const area = (look, shape) => ({ name: look, shapes: [shape], visibility: CONST.REGION_VISIBILITY.ALWAYS, highlightMode: "coverage", levels: [canvas.level.id], restriction: { enabled: true, type: "move" }, color: "#ff6400", flags: { [MOD]: { look } } });
     await canvas.scene.createEmbeddedDocuments("Region", looks.map((look, i) => {
       const x = 80 + (i % 7) * 410, y = 70 + Math.floor(i / 7) * 460;
       return area(look, i % 3 === 0 ? { type: "cone", x, y: y + 180, radius: 360, angle: 53, rotation: 0 } : i % 3 === 1 ? { type: "line", x, y: y + 180, length: 360, width: 60, rotation: 0 } : { type: "rectangle", x, y, width: 360, height: 360 });

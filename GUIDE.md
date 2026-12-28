@@ -60,6 +60,7 @@ To give a single area its own look, open that area's settings from the Regions t
 
 - An ability shares its look with every token of the same monster.
 - A look on an area that is hidden from players is hidden too. You see it at half strength.
+- A look around a creature shows to a player only while they can see the creature, so it doesn't give away one that is out of sight or invisible.
 - If you also gave the ability an area animation in Automated Animations, both will play. Turn one of them off.
 - The animations come from JB2A, free or Patreon. Without it, a look is only a drifting colour.
 

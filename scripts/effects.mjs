@@ -43,7 +43,7 @@ class RegionEffect {
     const { region: { document, isPreview, hasPreview }, mesh, painter: { look } } = this;
     const { DRAWINGS, TOKENS } = foundry.canvas.groups.PrimaryCanvasGroup.SORT_LAYERS;
     mesh.alpha = hasPreview ? 0 : seenBy({
-      hidden: !isPreview && !document.active, visibility: document.visibility, isGM: game.user.isGM,
+      hidden: !isPreview && !document.active, unseen: document.attachment.token?.object?.isVisible === false, visibility: document.visibility, isGM: game.user.isGM,
       isObserver: document.testUserPermission(game.user, "OBSERVER")
     }, CONST.REGION_VISIBILITY);
     mesh.visible = mesh.alpha > 0;
@@ -98,6 +98,12 @@ export function removeAll() {
 export function refreshAll() {
   if ( !canvas?.ready ) return;
   for ( const region of canvas.regions.placeables ) refreshRegion(region);
+}
+
+/** What this user can see changed: areas around creatures come and go with them. */
+export function refreshSight() {
+  if ( game.user.isGM ) return;
+  for ( const [region, effect] of drawn ) if ( region.document.attachment.token ) effect.refreshState();
 }
 
 /** What is drawn for each area on the map, and why not if nothing is. */

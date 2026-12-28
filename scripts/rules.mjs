@@ -32,9 +32,12 @@ export function fillFor(fill, cover) {
 /**
  * How strongly someone sees an area's look: 1, 0, or a half for a GM looking at an area that is hidden from players.
  * Foundry's two "only on the Regions layer" choices are about its coloured shape, so they don't hide a look.
+ * `unseen` is an area around a creature this player can't see right now: its look would give the creature away, because
+ * players also see the map where they have been before.
  */
-export function seenBy({ hidden, visibility, isGM, isObserver }, { GAMEMASTER, OBSERVER }) {
+export function seenBy({ hidden, unseen, visibility, isGM, isObserver }, { GAMEMASTER, OBSERVER }) {
   if ( hidden ) return isGM ? 0.5 : 0;
+  if ( unseen && !isGM ) return 0;
   if ( visibility === GAMEMASTER ) return isGM ? 1 : 0;
   if ( visibility === OBSERVER ) return isObserver ? 1 : 0;
   return 1;

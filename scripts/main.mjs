@@ -5,7 +5,7 @@
 import { MOD } from "./looks.mjs";
 import { hasArea } from "./abilities.mjs";
 import { api } from "./api.mjs";
-import { refreshAll, refreshRegion, removeAll, removeRegion } from "./effects.mjs";
+import { refreshAll, refreshRegion, refreshSight, removeAll, removeRegion } from "./effects.mjs";
 import { copyLook } from "./saved.mjs";
 import { LookWindow, canSetLook } from "./window.mjs";
 
@@ -38,6 +38,7 @@ Hooks.on("drawRegion", region => refreshRegion(region, { moved: true }));
 Hooks.on("refreshRegion", (region, flags) => refreshRegion(region, { moved: !!flags.refreshGeometry }));
 Hooks.on("destroyRegion", removeRegion);
 Hooks.on("canvasTearDown", removeAll);
+Hooks.on("sightRefresh", refreshSight);
 
 /* ---- Changes to a saved look ---- */
 
