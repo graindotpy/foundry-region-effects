@@ -64,6 +64,14 @@ test("a file of one's own replaces the art, in its own colours", () => {
   assert.deepEqual([full.art, full.recolour, full.haze], ["art/swamp.webm", 0, 0]);
 });
 
+test("what a look does in areas that aren't round goes with its own art only", () => {
+  assert.equal(fullLook("wind").elsewhere.fill, "stream");
+  assert.equal(fullLook({ look: "wind", fill: "tile" }).elsewhere.fill, "tile");
+  assert.equal(fullLook({ look: "wind", colour: "#00ff00" }).recolour, 1);
+  assert.equal(fullLook({ look: "wind", file: "art/swamp.webm" }).elsewhere, undefined);
+  for ( const [id, { elsewhere }] of Object.entries(LOOKS) ) if ( elsewhere ) assert.ok(FILLS.includes(elsewhere.fill) && elsewhere.art, id);
+});
+
 test("only what differs from the look is saved", () => {
   assert.deepEqual(trimLook({ look: "miasma", opacity: LOOKS.miasma.opacity, intensity: 1, size: 1, speed: 1, above: false, colour: LOOKS.miasma.colour }), { look: "miasma" });
   assert.deepEqual(trimLook({ look: "miasma", opacity: 0.2, above: true }), { look: "miasma", opacity: 0.2, above: true });
@@ -75,7 +83,8 @@ test("abilities get a look that suits them", () => {
     [{ name: "Reeking Corpse", damage: ["poison"] }, "miasma"], [{ name: "Stench" }, "miasma"], [{ name: "Cloudkill" }, "miasma"], [{ name: "Death and Decay" }, "decay"],
     [{ name: "Blood Boil" }, "blood"], [{ name: "Web" }, "web"], [{ name: "Entangle" }, "vines"], [{ name: "Grease" }, "oil"], [{ name: "Darkness" }, "darkness"],
     [{ name: "Fireball" }, "fire"], [{ name: "Sleet Storm" }, "ice"], [{ name: "Fog Cloud" }, "fog"], [{ name: "Spirit Guardians" }, "holy"],
-    [{ name: "Cone of Cold" }, "chill"], [{ name: "Lightning Bolt" }, "storm"], [{ name: "Howl", damage: ["psychic"] }, "dread"], [{ name: "Slam", damage: ["cold"] }, "ice"]
+    [{ name: "Cone of Cold" }, "chill"], [{ name: "Lightning Bolt" }, "storm"], [{ name: "Howl", damage: ["psychic"] }, "dread"], [{ name: "Slam", damage: ["cold"] }, "ice"],
+    [{ name: "Evard's Black Tentacles" }, "tentacles"], [{ name: "Cloud of Daggers" }, "blades"], [{ name: "Lava Burst" }, "lava"]
   ];
   for ( const [ability, look] of cases ) assert.equal(suggestLook(ability), look, ability.name);
 });

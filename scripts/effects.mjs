@@ -22,7 +22,7 @@ class RegionEffect {
 
   setLook(look) {
     // Art that wasn't found is looked for again: JB2A may have signed up with Sequencer since.
-    const same = foundry.utils.equals(look, this.painter.look);
+    const same = foundry.utils.equals(look, this.painter.chosen);
     if ( same && (this.painter.file || !look.art) ) return;
     this.painter.setLook(look);
     this.refreshShape();
@@ -33,7 +33,7 @@ class RegionEffect {
     const { shapes, polygons, bounds } = this.region.animationState;
     const whole = shapes.filter(shape => !shape.hole).map(shape => {
       const { x, y, width, height } = shape.bounds;
-      return { type: shape.type, x, y, width, height, narrow: shape.type === "line" ? shape.width : undefined };
+      return { type: shape.type, x, y, width, height, narrow: shape.type === "line" ? shape.width : undefined, rotation: ["line", "cone"].includes(shape.type) ? shape.rotation : 0 };
     });
     this.painter.fit({ shapes: whole, polygons, bounds, square: canvas.grid.size });
   }

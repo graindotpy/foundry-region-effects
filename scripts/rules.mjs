@@ -8,11 +8,13 @@ const ROUND = new Set(["circle", "ring", "emanation"]);
 
 /**
  * Where a look's art goes, from the whole shapes of an area: walls cut the art off, they don't shrink or move it.
- * @param {{type: string, x: number, y: number, width: number, height: number, narrow?: number}[]} shapes
- *        Each shape's bounds, and for a line how wide it is, which its bounds don't say once it is turned.
- * @returns {{x: number, y: number, half: number, cover: boolean, narrow: number, edge: number}|null}
- *          The middle, how far from it the art has to reach, whether a single picture suits the area, how wide its
- *          narrowest shape is, and how much of the look's soft edge it can take.
+ * @param {{type: string, x: number, y: number, width: number, height: number, narrow?: number, rotation?: number}[]} shapes
+ *        Each shape's bounds, for a line how wide it is, which its bounds don't say once it is turned, and for a line or
+ *        cone which way it points, in degrees.
+ * @returns {{x: number, y: number, half: number, cover: boolean, round: boolean, narrow: number, edge: number, along: number[]}|null}
+ *          The middle, how far from it the art has to reach, whether a single picture suits the area, whether it is one
+ *          round shape, how wide its narrowest shape is, how much of the look's soft edge it can take, and the way it
+ *          points.
  */
 export function placeArt(shapes) {
   const real = shapes.filter(shape => shape.width > 0 && shape.height > 0);
@@ -26,7 +28,9 @@ export function placeArt(shapes) {
   const narrow = Math.min(...real.map(shape => shape.narrow ?? Math.min(shape.width, shape.height)));
   // A soft edge eats the point of a cone and most of a line.
   const edge = real.every(shape => ROUND.has(shape.type)) ? 1 : 0.5;
-  return { x: (left + right) / 2, y: (top + bottom) / 2, half, cover, narrow, edge };
+  const round = real.length === 1 && ROUND.has(real[0].type);
+  const turn = (real.length === 1 ? real[0].rotation ?? 0 : 0) * Math.PI / 180;
+  return { x: (left + right) / 2, y: (top + bottom) / 2, half, cover, round, narrow, edge, along: [Math.cos(turn), Math.sin(turn)] };
 }
 
 /** Whether a look is drawn as one picture, repeated, or drifting. */

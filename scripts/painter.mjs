@@ -29,8 +29,14 @@ export class LookPainter {
 
   #destroyed = false;
 
-  /** The look being painted, from `fullLook`. */
+  /** The look to paint, from `fullLook`. */
+  chosen = null;
+
+  /** The same as it is painted here: some looks have other art in areas that aren't round. */
   look = null;
+
+  /** Whether the area is round. Null until it is known. */
+  #round = null;
 
   /** The file its art comes from. Null if the look has none, or it can't be found. */
   get file() {
@@ -44,7 +50,13 @@ export class LookPainter {
 
   /** Paint another look: its settings at once, its art as soon as that has loaded. */
   setLook(look) {
-    this.look = look;
+    this.chosen = look;
+    this.#apply();
+  }
+
+  #apply() {
+    const { elsewhere, ...usual } = this.chosen;
+    const look = this.look = elsewhere && this.#round === false ? { ...usual, ...elsewhere } : usual;
     const { uniforms } = this.shader;
     uniforms.colour = [...new PIXI.Color(look.colour).toRgbArray()].slice(0, 3);
     uniforms.core = look.core;
@@ -56,7 +68,8 @@ export class LookPainter {
     uniforms.opacity = look.opacity;
     uniforms.intensity = look.intensity;
     this.shader.speed = look.speed;
-    this.#useArt(findFile(look.art), look.speed);
+    // Which art it takes depends on the area.
+    if ( this.#round !== null ) this.#useArt(findFile(look.art), look.speed);
   }
 
   async #useArt(file, speed) {
@@ -84,8 +97,8 @@ export class LookPainter {
   /**
    * Fit the look to an area.
    * @param {object} area
-   * @param {{type: string, x: number, y: number, width: number, height: number, narrow?: number}[]} area.shapes
-   *        Its whole shapes, with how wide a line is.
+   * @param {{type: string, x: number, y: number, width: number, height: number, narrow?: number, rotation?: number}[]} area.shapes
+   *        Its whole shapes, with how wide a line is and which way it points.
    * @param {{points: number[]}[]} area.polygons   What walls leave of them.
    * @param {{x: number, y: number, width: number, height: number}} area.bounds  The bounds of those polygons.
    * @param {number} area.square                   The size of a grid square.
@@ -93,7 +106,12 @@ export class LookPainter {
   fit({ shapes, polygons, bounds, square }) {
     const place = placeArt(shapes);
     if ( !place || !(bounds.width > 0 && bounds.height > 0) ) return;
+    if ( place.round !== this.#round ) {
+      this.#round = place.round;
+      this.#apply();
+    }
     const { shader: { uniforms }, look } = this;
+    uniforms.along = place.along;
     uniforms.middle = [place.x, place.y];
     uniforms.artHalf = place.half * look.pad * look.size;
     uniforms.tileSize = Math.min(look.tile * square, 3 * place.narrow) * look.size;

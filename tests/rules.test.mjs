@@ -5,7 +5,7 @@ import { fillFor, heightFor, placeArt, seenBy } from "../scripts/rules.mjs";
 const VISIBILITY = { LAYER: 0, GAMEMASTER: 1, ALWAYS: 2, OBSERVER: 3, LAYER_UNLOCKED: 4 };
 
 test("a circle's art is centred and as large as the circle", () => {
-  assert.deepEqual(placeArt([{ type: "circle", x: 100, y: 200, width: 300, height: 300 }]), { x: 250, y: 350, half: 150, cover: true, narrow: 300, edge: 1 });
+  assert.deepEqual(placeArt([{ type: "circle", x: 100, y: 200, width: 300, height: 300 }]), { x: 250, y: 350, half: 150, cover: true, round: true, narrow: 300, edge: 1, along: [1, 0] });
 });
 
 test("a square's art reaches its corners", () => {
@@ -22,6 +22,15 @@ test("a line and several shapes at once get repeated art", () => {
 test("a turned line knows how narrow it is, and keeps more of itself from the soft edge", () => {
   const { narrow, edge } = placeArt([{ type: "line", x: 0, y: 0, width: 400, height: 400, narrow: 100 }]);
   assert.deepEqual([narrow, edge], [100, 0.5]);
+});
+
+test("a line or cone says which way it points, and only one round shape is round", () => {
+  const { along, round } = placeArt([{ type: "line", x: 0, y: 0, width: 100, height: 400, narrow: 100, rotation: 90 }]);
+  assert.ok(Math.abs(along[0]) < 1e-9 && along[1] === 1);
+  assert.equal(round, false);
+  const circle = { type: "circle", x: 0, y: 0, width: 100, height: 100 };
+  assert.equal(placeArt([circle]).round, true);
+  assert.equal(placeArt([circle, { ...circle, x: 500 }]).round, false);
 });
 
 test("an area without size has nothing to draw", () => {

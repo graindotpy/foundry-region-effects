@@ -35,8 +35,9 @@ From then on, use the ability as you always do. When you place its area, the loo
 | Fog, Smoke, Chill | Clouds, ash, cold air |
 | Darkness, Dread | Magical darkness, fear and shadow |
 | Ice, Lightning, Whirlwind | Frozen ground, storms, strong wind |
-| Burning ground, Death and decay, Blighted ground | Ground that hurts whoever stands on it |
+| Burning ground, Lava, Death and decay, Blighted ground | Ground that hurts whoever stands on it |
 | Holy light, Arcane energy | Blessings, wards and magic circles |
+| Whirling blades, Tentacles | Conjured blades, and things that grab |
 | Webs, Vines, Oil, Slime, Blood | Ground that is hard to cross |
 | Your own file | Any video or picture, including everything in JB2A |
 

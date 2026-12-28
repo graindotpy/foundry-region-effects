@@ -50,6 +50,9 @@
   "GSRE.Look.blood": "Blood",
   "GSRE.Look.oil": "Oil",
   "GSRE.Look.web": "Webs",
+  "GSRE.Look.lava": "Lava",
+  "GSRE.Look.tentacles": "Tentacles",
+  "GSRE.Look.blades": "Whirling blades",
   "GSRE.Look.vines": "Vines",
   "GSRE.Look.custom": "Your own file"
 }

@@ -1,7 +1,7 @@
 /** The shader that paints a look inside an area. */
 
 /** The shader's numbers for the ways art can fill an area. */
-export const FILL = { cover: 0, tile: 1, drift: 2 };
+export const FILL = { cover: 0, tile: 1, drift: 2, stream: 3 };
 
 /** How long a look takes to appear, in milliseconds. */
 const FADE_IN = 600;
@@ -38,6 +38,7 @@ export function lookShader() {
       uniform float artHalf;
       uniform float tileSize;
       uniform float core;
+      uniform vec2 along;       // the way a line or cone points
       uniform int fill;
       uniform float artAlpha;
       uniform float recolour;
@@ -90,6 +91,15 @@ export function lookShader() {
         return texture2D(art, 0.5 + t * core);
       }
 
+      // The picture repeated one way without mirroring, or what blows along it would turn back. Where two copies meet,
+      // a second row shows instead.
+      vec4 streamed(vec2 p) {
+        float x = fract(p.x), y = abs(mod(2.0 * p.y + 1.0, 4.0) - 2.0) - 1.0;
+        vec4 one = texture2D(art, 0.5 + vec2(2.0 * x - 1.0, y) * core);
+        vec4 two = texture2D(art, 0.5 + vec2(2.0 * fract(x + 0.5) - 1.0, -y) * core);
+        return mix(two, one, smoothstep(0.05, 0.3, min(x, 1.0 - x)));
+      }
+
       // Lightning: thin winding lines that light up in one part of the area at a time, about twice a second.
       float arcs(vec2 q) {
         float sum = 0.0;
@@ -108,7 +118,7 @@ export function lookShader() {
         // Drifting colour: noise bent by slower noise, so it curls like smoke.
         vec2 q = p / hazeSize;
         vec2 bend = vec2(fbm(q + vec2(0.0, time * 0.07)), fbm(q + vec2(5.2, 1.3 - time * 0.06)));
-        float cloud = fbm(q * 1.3 + 1.1 * bend + vec2(time * 0.05, -time * 0.03));
+        float cloud = fbm(q * 1.3 + 1.1 * min(intensity, 1.4) * bend + vec2(time * 0.05, -time * 0.03));
         float wisps = contrast(smoothstep(0.3, 0.72, cloud));
         cloud = contrast(cloud);
 
@@ -119,6 +129,7 @@ export function lookShader() {
             if ( uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0 ) a = texture2D(art, uv);
           }
           else if ( fill == 1 ) a = repeated(2.0 * p / tileSize);
+          else if ( fill == 3 ) a = streamed(vec2(dot(p, along), dot(p, vec2(-along.y, along.x))) / tileSize);
           else {
             vec4 one = repeated(2.0 * p / tileSize + vec2(time * 0.05, time * 0.02));
             vec4 two = repeated(mat2(0.8, 0.6, -0.6, 0.8) * p * 1.3 / tileSize - vec2(time * 0.03, time * 0.045));
@@ -163,7 +174,7 @@ export function lookShader() {
     }
 
     static defaultUniforms = {
-      tintAlpha: [1, 1, 1, 1], art: null, edge: null, edgeFrame: [0, 0, 1], middle: [0, 0], artHalf: 1, tileSize: 1, core: 0.35,
+      tintAlpha: [1, 1, 1, 1], art: null, edge: null, edgeFrame: [0, 0, 1], middle: [0, 0], artHalf: 1, tileSize: 1, core: 0.35, along: [1, 0],
       fill: 0, artAlpha: 0, recolour: 0, levels: [0, 1], colour: [1, 1, 1], haze: 0, hazeFloor: 0.25, hazeSize: 1, gloss: 0, lightning: 0, opacity: 1, intensity: 1, time: 0, strikes: 0, appear: 1
     };
 

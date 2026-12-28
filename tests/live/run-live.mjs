@@ -217,7 +217,7 @@ try {
 
   // Sequencer only opens its database once a scene has been drawn.
   await page.waitForFunction(() => Sequencer.Database.entryExists("jb2a.fog_cloud.01.white"), null, { timeout: 60000 });
-  const art = await page.evaluate(MOD => Object.entries(game.modules.get(MOD).api.looks()).filter(([, l]) => !Sequencer.Database.entryExists(l.art)).map(([id, l]) => `${id}: ${l.art}`), MOD);
+  const art = await page.evaluate(MOD => Object.entries(game.modules.get(MOD).api.looks()).flatMap(([id, l]) => [l.art, l.artElsewhere].filter(art => !Sequencer.Database.entryExists(art)).map(art => `${id}: ${art}`)), MOD);
   check("JB2A has the art of every look", !art.length, art.join());
 
   phase = "listing";
@@ -463,13 +463,14 @@ try {
     await canvas.scene.createEmbeddedDocuments("Drawing", looks.map((look, i) => ({ x: 80 + (i % 7) * 410, y: 436 + Math.floor(i / 7) * 460, shape: { type: "r", width: 360, height: 40 }, text: look, fontSize: 32, strokeWidth: 0, strokeAlpha: 0, fillAlpha: 0, textColor: "#ffffff" })));
   }, MOD);
   await pan(1490, 760, 0.52); await loaded(); await settle(1500);
+  const LOOKS = Object.keys(await api("looks")).length;
   const every = await areas();
-  check("every look is drawn with its art", every.length === 19 && every.every(a => a.drawn && a.file), j(every.filter(a => !a.drawn || !a.file)));
+  check("every look is drawn with its art", every.length === LOOKS && every.every(a => a.drawn && a.file), j(every.filter(a => !a.drawn || !a.file)));
   await page.mouse.click(800, 985); await settle(1500); // videos wait for the first click
   await shot("9-all-looks-round");
   await settle(600); await shot("9b-all-looks-round-later");
   const rate = await page.evaluate(() => new Promise(done => { let n = 0; const start = performance.now(); const tick = () => { n++; performance.now() - start < 3000 ? requestAnimationFrame(tick) : done(Math.round(n / 3)); }; requestAnimationFrame(tick); }));
-  check("nineteen at once still run smoothly", rate >= 30, `${rate} frames a second, ${await videos()} videos`);
+  check("every look at once still runs smoothly", rate >= 30, `${LOOKS} looks, ${rate} frames a second, ${await videos()} videos`);
   await page.evaluate(async MOD => {
     const looks = Object.keys(game.modules.get(MOD).api.looks());
     await canvas.scene.deleteEmbeddedDocuments("Region", [], { deleteAll: true });
@@ -477,12 +478,15 @@ try {
     await canvas.scene.createEmbeddedDocuments("Region", looks.map((look, i) => {
       const x = 80 + (i % 7) * 410, y = 70 + Math.floor(i / 7) * 460;
       return area(look, i % 3 === 0 ? { type: "cone", x, y: y + 180, radius: 360, angle: 53, rotation: 0 } : i % 3 === 1 ? { type: "line", x, y: y + 180, length: 360, width: 60, rotation: 0 } : { type: "rectangle", x, y, width: 360, height: 360 });
-    }));
+    }).concat(area("wind", { type: "line", x: 1000, y: 1500, length: 360, width: 60, rotation: 45 })));
   }, MOD);
   await loaded(); await settle(1500);
   await shot("10-all-looks-other-shapes");
-  const tiles = await page.evaluate(() => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh && c.region.document.shapes[0].type === "line").map(c => c.shader.uniforms.tileSize));
-  check("a line repeats its art at three times its width", tiles.length === 6 && tiles.every(t => Math.abs(t - 180) < 1), j(tiles));
+  const tiles = await page.evaluate(() => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh && c.region.document.shapes[0].type === "line").map(c => ({ size: c.shader.uniforms.tileSize, along: [...c.shader.uniforms.along], turned: c.region.document.shapes[0].rotation === 45 })));
+  check("a line repeats its art at three times its width, also a turned one", tiles.length === 8 && tiles.every(t => Math.abs(t.size - 180) < 1), j(tiles));
+  check("art that blows one way turns with its line", tiles.filter(t => t.turned).length === 1 && tiles.every(t => Math.abs(t.along[1] - (t.turned ? Math.SQRT1_2 : 0)) < 0.01), j(tiles));
+  const pictures = Object.fromEntries((await areas()).map(a => [a.name, a.file]));
+  check("wind on a line has other art than on a circle", /wind.?stream/i.test(pictures.wind) && /whirlwind/i.test(every.find(a => a.name === "wind").file), j(pictures.wind));
   check("cones, lines and squares are drawn too", (await areas()).every(a => a.drawn && a.file));
 
   phase = "scenes";
@@ -491,9 +495,9 @@ try {
   await page.evaluate(() => game.scenes.getName("RE Scene").view());
   await page.waitForFunction(() => canvas.scene?.name === "RE Scene" && canvas.ready, null, { timeout: 60000 });
   await loaded();
-  check("coming back draws it all again", (await areas()).every(a => a.drawn && a.file) && await meshes() === 19);
+  check("coming back draws it all again", (await areas()).every(a => a.drawn && a.file) && await meshes() === LOOKS + 1);
   await login(); await loaded();
-  check("and so does reloading Foundry", (await areas()).every(a => a.drawn && a.file) && await meshes() === 19);
+  check("and so does reloading Foundry", (await areas()).every(a => a.drawn && a.file) && await meshes() === LOOKS + 1);
 
   phase = "clean up";
   await removeFixtures();
