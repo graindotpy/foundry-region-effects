@@ -71,8 +71,10 @@ test("an area without a floor lies on the floor of its level, never under the ma
 });
 
 test("the picture of a border is as detailed as its line needs, within limits", () => {
-  assert.equal(borderDetail(600, 10), 512);
+  assert.equal(borderDetail(600, 10), 1024);
+  assert.equal(borderDetail(300, 2), 1024);
   assert.equal(borderDetail(100, 50), 256);
+  assert.equal(borderDetail(2600, 50), 2048);
   assert.equal(borderDetail(9000, 1), 2048);
 });
 

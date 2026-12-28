@@ -379,6 +379,20 @@ try {
   await slide("borderWidth", 0.1); await slide("borderOpacity", 0.5);
   check("the window gives a border its width, opacity and colour", plain === 1 && await borderFields() === 3 && j(await flagOf(reek)) === j({ look: "fire", borderWidth: 0.1, borderOpacity: 0.5 }), j(await flagOf(reek)));
   await shot("4b-window-border");
+  /** Whether the last thing in the window can be reached, after scrolling its settings to the end. */
+  const reach = () => page.evaluate(app => {
+    const fields = document.querySelector(`${app} .gsre-fields`), last = fields.lastElementChild;
+    fields.scrollTop = fields.scrollHeight;
+    const box = last.getBoundingClientRect(), content = fields.closest(".window-content").getBoundingClientRect();
+    const at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return { last: last.dataset.action, hit: last.contains(at), end: Math.round(box.bottom), window: Math.round(content.bottom), scrolls: fields.scrollHeight > fields.clientHeight + 1 };
+  }, app);
+  const tall = await reach();
+  await page.setViewportSize({ width: 1600, height: 700 }); await page.evaluate(app => foundry.applications.instances.get(document.querySelector(app).id).setPosition({ height: "auto" }), app); await settle();
+  const low = await reach();
+  await shot("4c-window-on-a-low-screen");
+  await page.setViewportSize({ width: 1600, height: 1000 }); await page.evaluate(app => foundry.applications.instances.get(document.querySelector(app).id).setPosition({ height: "auto" }), app); await settle();
+  check("everything in the window can be reached, also on a low screen", [tall, low].every(r => r.last === "reset" && r.hit && r.end <= r.window) && !tall.scrolls, j({ tall, low }));
   await slide("borderWidth", 0);
   check("a width of 0 takes the border away", await borderFields() === 1 && j(await flagOf(reek)) === j({ look: "fire" }), j(await flagOf(reek)));
   await page.selectOption(`${app} [name=look]`, "custom"); await settle(900);
@@ -527,6 +541,22 @@ try {
   check("coming back draws it all again", (await areas()).every(a => a.drawn && (a.file || a.name === "wind")) && await meshes() === LOOKS + 1);
   await login(); await loaded();
   check("and so does reloading Foundry", (await areas()).every(a => a.drawn && (a.file || a.name === "wind")) && await meshes() === LOOKS + 1);
+  const early = await page.evaluate(async MOD => {
+    const count = () => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh).length;
+    const before = count();
+    let draws = 0;
+    const hook = Hooks.on("drawRegion", region => { if ( region.document.name === "RE Early" ) draws++; });
+    const drawing = canvas.draw();
+    const [region] = await canvas.scene.createEmbeddedDocuments("Region", [{ name: "RE Early", shapes: [{ type: "circle", x: 500, y: 500, radius: 200 }], flags: { [MOD]: { look: "fog" } } }]);
+    await drawing;
+    await new Promise(r => setTimeout(r, 800));
+    Hooks.off("drawRegion", hook);
+    const during = count();
+    await region.delete();
+    await new Promise(r => setTimeout(r, 500));
+    return { draws, before, during, after: count() };
+  }, MOD);
+  check("an area made while the scene loads is drawn once and goes when it's deleted", early.during === early.before + 1 && early.after === early.before, j(early));
 
   phase = "clean up";
   await removeFixtures();

@@ -64,8 +64,11 @@ export function heightFor({ areaBottom, levelBottom }) {
 /** How fast lightning goes for a speed. It stops short of the highest ones: quicker flashes can make people ill. */
 export const strikeSpeed = speed => Math.min(speed, 1.4);
 
-/** How many pixels wide the picture of a border is: enough for a line to be clear, within what any graphics card takes. */
-export const borderDetail = (side, width) => Math.min(2048, Math.max(256, 2 ** Math.ceil(Math.log2(6 * side / width))));
+/**
+ * How many pixels wide the picture of a border is: one for each of the map's, so that its rim is as sharp as the map, and
+ * more for a thin line, within what any graphics card takes.
+ */
+export const borderDetail = (side, width) => Math.min(2048, Math.max(256, 2 ** Math.ceil(Math.log2(side * Math.max(1, 6 / width)))));
 
 /** Whether two outlines, as lists of numbers, are the same to the eye. */
 export function sameOutline(a, b) {

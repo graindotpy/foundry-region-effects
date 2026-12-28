@@ -28,12 +28,12 @@ export class LookWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["gsre-window"],
     tag: "form",
     window: { icon: "fa-solid fa-smog", contentClasses: ["standard-form"] },
-    position: { width: 480 },
+    position: { width: 720 },
     form: { submitOnChange: true, handler: LookWindow.#save },
     actions: { suggest: LookWindow.#suggest, reset: LookWindow.#reset, browse: LookWindow.#browse }
   };
 
-  static PARTS = { form: { template: `modules/${MOD}/templates/look.hbs` } };
+  static PARTS = { form: { template: `modules/${MOD}/templates/look.hbs`, scrollable: [".gsre-fields"] } };
 
   static #idFor(doc) {
     return `gsre-${doc.uuid.replaceAll(".", "-")}`;
