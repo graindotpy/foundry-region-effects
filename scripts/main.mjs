@@ -5,7 +5,7 @@
 import { MOD } from "./looks.mjs";
 import { hasArea } from "./abilities.mjs";
 import { api } from "./api.mjs";
-import { refreshAll, refreshRegion, refreshSight, removeAll, removeRegion } from "./effects.mjs";
+import { drawRegion, refreshAll, refreshRegion, refreshSight, removeAll, removeRegion } from "./effects.mjs";
 import { copyLook } from "./saved.mjs";
 import { LookWindow, canSetLook } from "./window.mjs";
 
@@ -33,7 +33,7 @@ Hooks.once("sequencer.ready", () => setTimeout(refreshAll));
 /* ---- Areas on the map ---- */
 
 Hooks.on("preCreateRegion", copyLook);
-Hooks.on("drawRegion", region => refreshRegion(region, { moved: true }));
+Hooks.on("drawRegion", drawRegion);
 Hooks.on("refreshRegion", (region, flags) => refreshRegion(region, { moved: !!flags.refreshGeometry }));
 Hooks.on("destroyRegion", removeRegion);
 Hooks.on("canvasTearDown", removeAll);

@@ -2,7 +2,7 @@
   "id": "grainserver-region-effects",
   "title": "[Grainserver] Region Effects",
   "description": "Gives the area of an ability or spell an animated look, such as a faint green miasma around a rotting monster, that fills the area, follows the creature and stops at walls.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "authors": [{ "name": "graindotpy" }],
   "compatibility": { "minimum": "14", "verified": "14.371", "maximum": "14" },
   "relationships": {

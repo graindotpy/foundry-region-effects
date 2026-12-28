@@ -21,16 +21,20 @@ A look is a flag, so it can be part of the data a creature is made from:
 ```js
 flags: { "grainserver-region-effects": { look: "miasma" } }                 // on the item
 flags: { "grainserver-region-effects": { look: "miasma", opacity: 0.4 } }   // with settings
+flags: { "grainserver-region-effects": { look: "miasma", opacity: 0.2, borderWidth: 0.1, borderColour: "#74ad3a" } } // faint, with a clear border
 ```
 
 | Setting | Values |
 | --- | --- |
 | `look` | A name from the list below, or `custom` |
 | `colour` | `#rrggbb` (`color` works too) |
-| `opacity` | 0.05 to 1 |
+| `opacity` | 0 to 1. The border has its own. |
 | `intensity` | 0 (an even tint) to 2 (bold), how much the pattern stands out. 1 is the look's own. |
 | `size` | 0.25 to 4, the size of the pattern |
 | `speed` | 0.1 to 3, of the art and of everything the shader moves |
+| `borderWidth` | 0 to 0.5 grid squares. 0, the default, is no border. 0.1 is a clear line. |
+| `borderOpacity` | 0.05 to 1, 0.9 if left out |
+| `borderColour` | `#rrggbb` (`borderColor` works too), the look's colour if left out |
 | `above` | `true` to draw over creatures |
 | `file` | A path, or a path in Sequencer's database such as `jb2a.fog_cloud.01.white`. Required for `custom`. |
 | `fill` | `auto`, `cover` (one picture), `tile` (repeated) or `drift` (two repeats sliding over each other) |
@@ -72,7 +76,8 @@ await api.setMany({ [item.uuid]: "miasma", [other.uuid]: { look: "fire", colour:
   tokens. That is Foundry's own geometry for the region, so walls cut it and it moves with the token on every frame.
 - `scripts/shader.mjs` paints the art (cover, repeated or drifting), a drifting haze under it, shine, lightning and wind of its
   own, and a soft edge.
-  `scripts/painter.mjs` feeds it. The soft edge is a small blurred picture of the region's polygons.
+  `scripts/painter.mjs` feeds it. The soft edge is a small blurred picture of the region's polygons,
+  and the border a sharper one, both redrawn only when the outline changes and not when it moves.
 - One video element serves every area with the same file and speed (`scripts/art.mjs`), and stops with the last.
 - An item on an unlinked token that the token shares with its actor is saved on the actor, so the token doesn't get a
   copy of the item.

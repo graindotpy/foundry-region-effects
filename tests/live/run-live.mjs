@@ -309,7 +309,26 @@ try {
   const behind = await colourAt(1290, 1000), front = await greenest(960, 860);
   check("it stops at a wall", green(openSide) > green(before.far) + 2 && differ(behind, before.far) < 4 && green(front) > green(before.near) + 6, j({ openSide, behind, front, bare: before.far }));
   await shot("2-stops-at-a-wall");
-  await page.evaluate(() => canvas.scene.deleteEmbeddedDocuments("Wall", [], { deleteAll: true }));
+
+  phase = "border";
+  const red = ([r, g, b]) => r - (g + b) / 2;
+  /** Where the area begins on the left, at the height of its middle. */
+  const rim = () => page.evaluate(() => { const { bounds } = canvas.regions.placeables[0].animationState; return { x: bounds.x, y: bounds.y + bounds.height / 2 }; });
+  await api("set", reek, { look: "miasma", opacity: 0.2, borderWidth: 0.3, borderOpacity: 1, borderColor: "#ff0000" }); await loaded(); await settle(900);
+  const rimAt = await rim();
+  const lined = { left: await colourAt(rimAt.x + 16, rimAt.y, page, 6), wall: await colourAt(1214, 1000, page, 6), inside: await colourAt(rimAt.x + 80, rimAt.y, page, 6), outside: await colourAt(rimAt.x - 20, rimAt.y, page, 6), pastWall: await colourAt(1260, 1000, page, 6) };
+  check("a faint look can have a clear border, which also follows a wall", red(lined.left) > 200 && red(lined.wall) > 200 && red(lined.inside) < 20 && differ(lined.outside, before.far) < 4 && differ(lined.pastWall, before.far) < 4, j({ rimAt, ...lined }));
+  await page.screenshot({ path: join(SHOTS, "2b-border-at-a-wall.png"), clip: { x: 260, y: 200, width: 640, height: 600 } });
+  await page.evaluate(() => canvas.scene.deleteEmbeddedDocuments("Wall", [], { deleteAll: true })); await settle(900);
+  check("without the wall there is no line where it stood", red(await colourAt(1214, 1000, page, 6)) < 20);
+  await page.evaluate(() => canvas.tokens.placeables.find(t => t.document.name === "RE Abomination").document.update({ x: 1300, y: 900 }, { animate: false })); await settle(900);
+  const moved = await rim();
+  check("the border moves with the creature", moved.x - rimAt.x > 250 && red(await colourAt(moved.x + 16, moved.y, page, 6)) > 200 && red(await colourAt(rimAt.x + 16, rimAt.y, page, 6)) < 20, j({ rimAt, moved }));
+  await api("set", reek, { look: "miasma", opacity: 0, borderWidth: 0.1 }); await settle(900);
+  const alone = { rim: await colourAt(moved.x + 6, moved.y, page, 3), inside: await colourAt(moved.x + 80, moved.y, page, 6) };
+  check("at opacity 0 only the border is left, in the look's colour", green(alone.rim) > 40 && differ(alone.inside, before.far) < 4, j(alone));
+  await page.screenshot({ path: join(SHOTS, "2c-border-alone.png"), clip: { x: 400, y: 200, width: 800, height: 600 } });
+  await page.evaluate(() => canvas.tokens.placeables.find(t => t.document.name === "RE Abomination").document.update({ x: 1000, y: 900 }, { animate: false }));
 
   phase = "changing";
   await api("set", reek, { look: "miasma", color: "#9030d0", opacity: 1 }); await settle(1200);
@@ -354,6 +373,28 @@ try {
   check("a slider saves only what it changed", j(await flagOf(reek)) === j({ look: "fire", opacity: 0.3 }) && tuned.reset, j({ flag: await flagOf(reek), tuned }));
   await page.click(`${app} [data-action="reset"]`); await settle(900);
   check("the reset button goes back to the look's own", j(await flagOf(reek)) === j({ look: "fire" }) && !(await shown()).reset);
+  const slide = async (name, value) => { await page.evaluate(({ app, name, value }) => { const s = document.querySelector(`${app} range-picker[name=${name}] input[type=range]`); s.value = value; s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); }, { app, name, value }); await settle(900); };
+  const borderFields = () => page.evaluate(app => ["borderWidth", "borderOpacity", "borderColour"].filter(name => document.querySelector(`${app} [name=${name}]`)).length, app);
+  const plain = await borderFields();
+  await slide("borderWidth", 0.1); await slide("borderOpacity", 0.5);
+  check("the window gives a border its width, opacity and colour", plain === 1 && await borderFields() === 3 && j(await flagOf(reek)) === j({ look: "fire", borderWidth: 0.1, borderOpacity: 0.5 }), j(await flagOf(reek)));
+  await shot("4b-window-border");
+  /** Whether the last thing in the window can be reached, after scrolling its settings to the end. */
+  const reach = () => page.evaluate(app => {
+    const fields = document.querySelector(`${app} .gsre-fields`), last = fields.lastElementChild;
+    fields.scrollTop = fields.scrollHeight;
+    const box = last.getBoundingClientRect(), content = fields.closest(".window-content").getBoundingClientRect();
+    const at = document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2);
+    return { last: last.dataset.action, hit: last.contains(at), end: Math.round(box.bottom), window: Math.round(content.bottom), scrolls: fields.scrollHeight > fields.clientHeight + 1 };
+  }, app);
+  const tall = await reach();
+  await page.setViewportSize({ width: 1600, height: 700 }); await page.evaluate(app => foundry.applications.instances.get(document.querySelector(app).id).setPosition({ height: "auto" }), app); await settle();
+  const low = await reach();
+  await shot("4c-window-on-a-low-screen");
+  await page.setViewportSize({ width: 1600, height: 1000 }); await page.evaluate(app => foundry.applications.instances.get(document.querySelector(app).id).setPosition({ height: "auto" }), app); await settle();
+  check("everything in the window can be reached, also on a low screen", [tall, low].every(r => r.last === "reset" && r.hit && r.end <= r.window) && !tall.scrolls, j({ tall, low }));
+  await slide("borderWidth", 0);
+  check("a width of 0 takes the border away", await borderFields() === 1 && j(await flagOf(reek)) === j({ look: "fire" }), j(await flagOf(reek)));
   await page.selectOption(`${app} [name=look]`, "custom"); await settle(900);
   check("a file of one's own can be asked for", (await shown()).file);
   await page.fill(`${app} file-picker input[type=text]`, "icons/svg/hazard.svg"); await page.keyboard.press("Tab"); await settle(1500);
@@ -482,6 +523,8 @@ try {
   }, MOD);
   await loaded(); await settle(1500);
   await shot("10-all-looks-other-shapes");
+  await page.evaluate(MOD => canvas.scene.updateEmbeddedDocuments("Region", canvas.scene.regions.map(r => ({ _id: r.id, [`flags.${MOD}`]: { look: r.name, opacity: 0.25, borderWidth: 0.06 } }))), MOD); await loaded(); await settle(900);
+  await shot("11-faint-with-borders");
   const tiles = await page.evaluate(() => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh && c.region.document.shapes[0].type === "line").map(c => ({ size: c.shader.uniforms.tileSize, along: [...c.shader.uniforms.along], turned: c.region.document.shapes[0].rotation === 45 })));
   check("a line repeats its art at three times its width, also a turned one", tiles.length === 8 && tiles.every(t => Math.abs(t.size - 180) < 1), j(tiles));
   check("wind turns with its line", tiles.filter(t => t.turned).length === 1 && tiles.every(t => Math.abs(t.along[1] - (t.turned ? Math.SQRT1_2 : 0)) < 0.01), j(tiles));
@@ -498,6 +541,29 @@ try {
   check("coming back draws it all again", (await areas()).every(a => a.drawn && (a.file || a.name === "wind")) && await meshes() === LOOKS + 1);
   await login(); await loaded();
   check("and so does reloading Foundry", (await areas()).every(a => a.drawn && (a.file || a.name === "wind")) && await meshes() === LOOKS + 1);
+  const early = await page.evaluate(async MOD => {
+    const count = () => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh).length;
+    const before = count();
+    let draws = 0;
+    const hook = Hooks.on("drawRegion", region => { if ( region.document.name === "RE Early" ) draws++; });
+    // The area has to arrive before its layer is drawn, so that layer waits for it.
+    let region;
+    const group = canvas.interface, draw = group.draw;
+    group.draw = async function(...args) {
+      delete group.draw;
+      [region] = await canvas.scene.createEmbeddedDocuments("Region", [{ name: "RE Early", shapes: [{ type: "circle", x: 500, y: 500, radius: 200 }], flags: { [MOD]: { look: "fog" } } }]);
+      await new Promise(r => setTimeout(r, 100));
+      return draw.apply(this, args);
+    };
+    await canvas.draw();
+    await new Promise(r => setTimeout(r, 800));
+    Hooks.off("drawRegion", hook);
+    const during = count();
+    await region.delete();
+    await new Promise(r => setTimeout(r, 500));
+    return { draws, before, during, after: count() };
+  }, MOD);
+  check("an area Foundry draws twice while the scene loads has one look, which goes with it", early.draws === 2 && early.during === early.before + 1 && early.after === early.before, j(early));
 
   phase = "clean up";
   await removeFixtures();

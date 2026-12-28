@@ -1,2 +1,5 @@
-.gsre-window .gsre-body { display: flex; flex-direction: column; gap: 0.75rem; }
-.gsre-window .gsre-preview { width: 220px; height: 220px; align-self: center; border-radius: 6px; }
+/* The picture stays in view beside the settings, which scroll when the window is taller than the screen. */
+.gsre-window .gsre-body { display: flex; align-items: flex-start; gap: 1rem; min-height: 0; }
+.gsre-window .gsre-preview { flex: none; width: 220px; height: 220px; border-radius: 6px; }
+.gsre-window .gsre-fields { flex: 1; align-self: stretch; display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; overflow-y: auto; scrollbar-gutter: stable; }
+.gsre-window .gsre-fields > * { flex: none; }

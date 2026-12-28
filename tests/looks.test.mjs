@@ -72,6 +72,21 @@ test("what a look does in areas that aren't round goes with its own art only", (
   for ( const [id, { elsewhere }] of Object.entries(LOOKS) ) if ( elsewhere ) assert.ok(elsewhere.art ? FILLS.includes(elsewhere.fill) : elsewhere.wind, id);
 });
 
+test("a border has a width, an opacity and a colour of its own", () => {
+  assert.equal(fullLook("miasma").borderWidth, 0);
+  const full = fullLook({ look: "miasma", colour: "#112233", opacity: 0, borderWidth: 0.1 });
+  assert.deepEqual([full.opacity, full.borderWidth, full.borderOpacity, full.borderColour], [0, 0.1, 0.9, "#112233"]);
+  assert.equal(fullLook({ look: "miasma", borderWidth: 0.1, borderColor: "#FF0000" }).borderColour, "#ff0000");
+  assert.equal(readLook({ look: "miasma", borderWidth: 9 }).data.borderWidth, 0.5);
+  assert.match(readLook({ look: "miasma", borderColour: "#ff0000" }).problems.join(), /needs a borderWidth/);
+  assert.deepEqual(readLook({ look: "miasma", borderWidth: 0, borderColour: "#ff0000" }).problems, []);
+});
+
+test("a border's colour and opacity go when the border goes", () => {
+  assert.deepEqual(trimLook({ look: "miasma", borderWidth: 0, borderOpacity: 0.5, borderColour: "#ff0000" }), { look: "miasma" });
+  assert.deepEqual(trimLook({ look: "miasma", borderWidth: 0.1, borderOpacity: 0.9, borderColour: "#ff0000" }), { look: "miasma", borderWidth: 0.1, borderColour: "#ff0000" });
+});
+
 test("only what differs from the look is saved", () => {
   assert.deepEqual(trimLook({ look: "miasma", opacity: LOOKS.miasma.opacity, intensity: 1, size: 1, speed: 1, above: false, colour: LOOKS.miasma.colour }), { look: "miasma" });
   assert.deepEqual(trimLook({ look: "miasma", opacity: 0.2, above: true }), { look: "miasma", opacity: 0.2, above: true });

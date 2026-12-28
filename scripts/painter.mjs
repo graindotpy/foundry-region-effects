@@ -1,10 +1,25 @@
 /** Everything one drawn look needs: its shader, its art and its soft edge. Used on the map and in the preview. */
-import { fillFor, placeArt, strikeSpeed } from "./rules.mjs";
+import { borderDetail, fillFor, placeArt, sameOutline, strikeSpeed } from "./rules.mjs";
 import { findFile, give, take } from "./art.mjs";
 import { FILL, lookShader } from "./shader.mjs";
 
 /** The side of the little picture that says how far each spot is from the edge. */
 const EDGE = 256;
+
+const rgb = colour => [...new PIXI.Color(colour).toRgbArray()].slice(0, 3);
+
+/** Clear a square picture and lay an outline on it, ready to be filled or drawn along. */
+function trace(pen, size, side, outline, filter = "none") {
+  pen.setTransform(1, 0, 0, 1, 0, 0);
+  pen.clearRect(0, 0, size, size);
+  pen.filter = filter;
+  pen.setTransform(size / side, 0, 0, size / side, 0, 0);
+  pen.beginPath();
+  for ( const points of outline ) {
+    for ( let i = 0; i < points.length; i += 2 ) i ? pen.lineTo(points[i], points[i + 1]) : pen.moveTo(points[i], points[i + 1]);
+    pen.closePath();
+  }
+}
 
 export class LookPainter {
   /** @param {PIXI.Shader} [shader]  The shader to paint with. A new one unless something else made it. */
@@ -14,13 +29,22 @@ export class LookPainter {
     edge.width = edge.height = EDGE;
     this.#pen = edge.getContext("2d");
     this.#edge = PIXI.Texture.from(edge);
-    Object.assign(shader.uniforms, { edge: this.#edge, art: PIXI.Texture.EMPTY });
+    Object.assign(shader.uniforms, { edge: this.#edge, border: PIXI.Texture.EMPTY, art: PIXI.Texture.EMPTY });
   }
 
   /** @type {CanvasRenderingContext2D} */
   #pen;
 
   #edge;
+
+  /** The picture of the border, made only for a look that has one. */
+  #border = null;
+
+  /** @type {CanvasRenderingContext2D|null} */
+  #borderPen = null;
+
+  /** What both pictures were last drawn from. */
+  #outline = null;
 
   /** The art in use, as [file, speed]. */
   #taken = null;
@@ -58,7 +82,8 @@ export class LookPainter {
     const { elsewhere, ...usual } = this.chosen;
     const look = this.look = elsewhere && this.#round === false ? { ...usual, ...elsewhere } : usual;
     const { uniforms } = this.shader;
-    uniforms.colour = [...new PIXI.Color(look.colour).toRgbArray()].slice(0, 3);
+    uniforms.colour = rgb(look.colour);
+    uniforms.borderColour = [...rgb(look.borderColour), look.borderWidth ? look.borderOpacity : 0];
     uniforms.core = look.core;
     uniforms.recolour = look.recolour;
     uniforms.levels = look.levels ?? [0, 1];
@@ -118,33 +143,64 @@ export class LookPainter {
     uniforms.tileSize = Math.min(look.tile * square, 3 * place.narrow) * look.size;
     uniforms.hazeSize = 1.6 * square * look.size;
     uniforms.fill = FILL[fillFor(look.fill, place.cover)];
-    this.#drawEdge(polygons, bounds, look.edge * place.edge * square);
+    // Up to a border, a look fades less.
+    const soft = look.edge * place.edge * (look.borderWidth ? 0.4 : 1);
+    this.#drawEdge(polygons, bounds, soft * square, look.borderWidth * square);
   }
 
-  #drawEdge(polygons, bounds, width) {
-    const pen = this.#pen;
+  /** Draw the pictures of the soft edge and the border, unless the area has only moved since the last time. */
+  #drawEdge(polygons, bounds, width, border) {
     // A small area has to keep a middle that isn't faded.
     const fade = Math.min(width, Math.min(bounds.width, bounds.height) / 4);
     const side = Math.max(bounds.width, bounds.height) + 2 * fade;
     const left = bounds.x - fade, top = bounds.y - fade;
-    const scale = EDGE / side;
-    pen.setTransform(1, 0, 0, 1, 0, 0);
-    pen.clearRect(0, 0, EDGE, EDGE);
-    pen.filter = `blur(${Math.max(0.5, fade * scale / 2)}px)`;
-    pen.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
-    pen.beginPath();
-    for ( const { points } of polygons ) {
-      for ( let i = 0; i < points.length; i += 2 ) i ? pen.lineTo(points[i], points[i + 1]) : pen.moveTo(points[i], points[i + 1]);
-      pen.closePath();
-    }
-    pen.fill("evenodd");
-    this.#edge.baseTexture.update();
     this.shader.uniforms.edgeFrame = [left, top, 1 / side];
+    const outline = polygons.map(({ points }) => points.map((at, i) => at - (i % 2 ? top : left)));
+    if ( sameOutline(this.#outline, [[fade, side, border], ...outline]) ) return;
+    this.#outline = [[fade, side, border], ...outline];
+
+    const soft = this.#pen;
+    trace(soft, EDGE, side, outline, `blur(${Math.max(0.5, fade * EDGE / side / 2)}px)`);
+    soft.fill("evenodd");
+    this.#edge.baseTexture.update();
+    this.#drawBorder(outline, side, border);
+  }
+
+  #drawBorder(outline, side, width) {
+    if ( !width ) return this.#dropBorder();
+    const size = borderDetail(side, width);
+    const pen = this.#borderPen ??= document.createElement("canvas").getContext("2d");
+    if ( pen.canvas.width !== size ) {
+      this.#border?.destroy(true);
+      pen.canvas.width = pen.canvas.height = size;
+      this.#border = PIXI.Texture.from(pen.canvas);
+    }
+    // A line around the outline, less its outer half and a hair more: the area's own rim is cut off without smoothing.
+    const hair = Math.max(1, side / size);
+    trace(pen, size, side, outline);
+    pen.lineJoin = "round";
+    pen.lineWidth = 2 * (width + hair);
+    pen.stroke();
+    pen.globalCompositeOperation = "destination-out";
+    pen.lineWidth = 2 * hair;
+    pen.stroke();
+    pen.globalCompositeOperation = "destination-in";
+    pen.fill("evenodd");
+    pen.globalCompositeOperation = "source-over";
+    this.#border.baseTexture.update();
+    this.shader.uniforms.border = this.#border;
+  }
+
+  #dropBorder() {
+    this.shader.uniforms.border = PIXI.Texture.EMPTY;
+    this.#border?.destroy(true);
+    this.#border = this.#borderPen = null;
   }
 
   destroy() {
     this.#destroyed = true;
     if ( this.#taken ) give(...this.#taken);
     this.#edge.destroy(true);
+    this.#border?.destroy(true);
   }
 }

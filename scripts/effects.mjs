@@ -67,9 +67,22 @@ function refreshFoundryShape(region, hasLook) {
   shape.alpha = SHAPE_STRENGTH[hasLook && !working ? game.settings.get(MOD, "shape") : "full"];
 }
 
+/** Whether another Region object has taken this one's place on the canvas. Previews never are the area's own object. */
+const replaced = region => !region.isPreview && region.document.object !== region;
+
+/**
+ * An area was put on the canvas. One made while the scene still loads is put there twice, and Foundry doesn't say that
+ * the first is gone.
+ */
+export function drawRegion(region) {
+  for ( const other of [...drawn.keys()] ) if ( replaced(other) ) removeRegion(other);
+  refreshRegion(region, { moved: true });
+}
+
 /** Bring one area's look up to date. */
 export function refreshRegion(region, { moved = false } = {}) {
   if ( region.destroyed || !canvas.primary ) return;
+  if ( replaced(region) ) return removeRegion(region);
   const look = game.settings.get(MOD, "show") ? fullLook(savedLook(region.document)) : null;
   let effect = drawn.get(region);
   if ( !look ) {

@@ -8,10 +8,16 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The settings with a slider. */
 const SLIDERS = {
-  opacity: { min: 0.05, max: 1, step: 0.05 },
+  opacity: { min: 0, max: 1, step: 0.05 },
   intensity: { min: 0, max: 2, step: 0.05 },
   size: { min: 0.25, max: 4, step: 0.05 },
   speed: { min: 0.1, max: 3, step: 0.1 }
+};
+
+/** The same for the border. */
+const BORDER_SLIDERS = {
+  borderWidth: { min: 0, max: 0.5, step: 0.01 },
+  borderOpacity: { min: 0.05, max: 1, step: 0.05 }
 };
 
 /** What the list of looks says for an area that shows its ability's. */
@@ -22,12 +28,12 @@ export class LookWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     classes: ["gsre-window"],
     tag: "form",
     window: { icon: "fa-solid fa-smog", contentClasses: ["standard-form"] },
-    position: { width: 480 },
+    position: { width: 720 },
     form: { submitOnChange: true, handler: LookWindow.#save },
     actions: { suggest: LookWindow.#suggest, reset: LookWindow.#reset, browse: LookWindow.#browse }
   };
 
-  static PARTS = { form: { template: `modules/${MOD}/templates/look.hbs` } };
+  static PARTS = { form: { template: `modules/${MOD}/templates/look.hbs`, scrollable: [".gsre-fields"] } };
 
   static #idFor(doc) {
     return `gsre-${doc.uuid.replaceAll(".", "-")}`;
@@ -79,11 +85,14 @@ export class LookWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     const named = Object.keys(LOOKS).map(value => ({ value, label: localize(`GSRE.Look.${value}`), selected: !follows && data?.look === value }));
     choices.push(...named.sort((a, b) => a.label.localeCompare(b.label, game.i18n.lang)));
     choices.push({ value: "custom", label: localize("GSRE.Look.custom"), selected: !follows && data?.look === "custom" });
+    const sliders = ranges => Object.entries(ranges).map(([name, range]) => ({ name, ...range, value: full?.[name] ?? 1, label: `GSRE.Window.${name}`, hint: `GSRE.Window.${name}Hint` }));
+    const { borderWidth, borderOpacity } = BORDER_SLIDERS;
     const suggestion = this.doc instanceof Item && !data ? suggestFor(this.doc) : null;
     return {
       ...await super._prepareContext(options), rootId: this.id, choices, editable: !!data && !follows, custom: !follows && data?.look === "custom", file: data?.file ?? "",
       colour: data?.colour ?? "", ownColour: isLook(data?.look) ? LOOKS[data.look].colour : "", above: !!full?.above,
-      sliders: Object.entries(SLIDERS).map(([name, range]) => ({ name, ...range, value: full?.[name] ?? 1, label: `GSRE.Window.${name}`, hint: `GSRE.Window.${name}Hint` })),
+      sliders: sliders(SLIDERS), borderSliders: sliders(full?.borderWidth ? { borderWidth, borderOpacity } : { borderWidth }),
+      border: !!full?.borderWidth, borderColour: data?.borderColour ?? "", ownBorderColour: full?.colour ?? "",
       suggestion: suggestion && { id: suggestion, label: game.i18n.format("GSRE.Window.Suggest", { look: localize(`GSRE.Look.${suggestion}`) }) },
       changed: !!data && !follows && Object.keys(trimLook(data) ?? {}).some(key => !["look", "file"].includes(key)),
       preview: !!full && LookPreview.available

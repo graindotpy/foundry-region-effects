@@ -32,6 +32,8 @@ export function lookShader() {
       uniform sampler2D art;
       uniform sampler2D edge;
       uniform vec3 edgeFrame;   // left, top, and 1 / the side of the square the edge picture covers
+      uniform sampler2D border; // where the border is, in the same square
+      uniform vec4 borderColour;
       uniform vec2 middle;
       uniform float artHalf;
       uniform float tileSize;
@@ -173,13 +175,20 @@ export function lookShader() {
         }
 
         // Fade out towards the edge, never past it.
-        float soft = smoothstep(0.5, 0.98, texture2D(edge, (vPos - edgeFrame.xy) * edgeFrame.z).a);
-        gl_FragColor = result * soft * opacity * appear * tintAlpha.a;
+        vec2 at = (vPos - edgeFrame.xy) * edgeFrame.z;
+        result *= smoothstep(0.5, 0.98, texture2D(edge, at).a) * opacity;
+
+        // The border has an opacity of its own, so that a faint look can have a clear one.
+        if ( borderColour.a > 0.0 ) {
+          float line = borderColour.a * texture2D(border, at).a;
+          result = vec4(borderColour.rgb * line, line) + result * (1.0 - line);
+        }
+        gl_FragColor = result * appear * tintAlpha.a;
       }`;
     }
 
     static defaultUniforms = {
-      tintAlpha: [1, 1, 1, 1], art: null, edge: null, edgeFrame: [0, 0, 1], middle: [0, 0], artHalf: 1, tileSize: 1, core: 0.35, along: [1, 0],
+      tintAlpha: [1, 1, 1, 1], art: null, edge: null, edgeFrame: [0, 0, 1], border: null, borderColour: [1, 1, 1, 0], middle: [0, 0], artHalf: 1, tileSize: 1, core: 0.35, along: [1, 0],
       fill: 0, artAlpha: 0, recolour: 0, levels: [0, 1], colour: [1, 1, 1], haze: 0, hazeFloor: 0.25, hazeSize: 1, gloss: 0, lightning: 0, wind: 0, opacity: 1, intensity: 1, time: 0, strikes: 0, appear: 1
     };
 
