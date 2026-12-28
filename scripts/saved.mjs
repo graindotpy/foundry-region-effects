@@ -74,9 +74,12 @@ function copyOf(item) {
   return data ? { ...data, copied: true } : null;
 }
 
-/** The change that makes an area show its ability's look again. */
-export function followChange(region, { ignoreWalls } = {}) {
-  return settingsChange(region, { data: copyOf(sourceItem(region)) ?? {}, ignoreWalls });
+/** The change that makes an area the same as its ability again: its look, and whether it goes through walls. */
+export function followChange(region) {
+  const item = sourceItem(region);
+  const change = { flags: { [MOD]: _replace({ ...copyOf(item), ...wallsFlag(item ? ignoresWalls(item) : region.flags[MOD]?.ignoreWalls) }) } };
+  if ( item ) change.restriction = { enabled: !ignoresWalls(item) };
+  return change;
 }
 
 /**
@@ -99,8 +102,11 @@ export function copySettings(region) {
  * change after the other.
  */
 export function syncWalls() {
-  if ( game.user === game.users.activeGM ) syncing = syncing.then(syncAll).catch(error => console.error(`${MOD} |`, error));
+  if ( game.user === game.users.activeGM ) syncSoon();
 }
+
+/** Many abilities changed at once are one round, and tokens take over a change to their creature's ability a moment later. */
+const syncSoon = foundry.utils.debounce(() => { syncing = syncing.then(syncAll).catch(error => console.error(`${MOD} |`, error)); }, 100);
 
 let syncing = Promise.resolve();
 

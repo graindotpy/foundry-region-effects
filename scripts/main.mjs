@@ -24,6 +24,8 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
+  // A player may have changed an ability while no GM was there.
+  syncWalls();
   if ( game.user.isGM && !game.modules.get("jb2a_patreon")?.active ) ui.notifications.warn("GSRE.NoArt", { localize: true });
 });
 
@@ -47,7 +49,10 @@ Hooks.on("updateRegion", (region, changes) => {
 });
 Hooks.on("updateItem", (item, changes) => {
   // Tokens take over a change to their creature's ability a moment later.
-  if ( changed(changes) ) setTimeout(() => { refreshAll(); syncWalls(); });
+  if ( changed(changes) ) {
+    setTimeout(refreshAll);
+    syncWalls();
+  }
   if ( changed(changes) || "name" in changes ) LookWindow.find(item)?.render();
 });
 for ( const hook of ["deleteItem", "deleteRegion"] ) Hooks.on(hook, doc => LookWindow.find(doc)?.close());

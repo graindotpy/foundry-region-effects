@@ -69,7 +69,7 @@ Areas that are already on the map change along. This is about where the area rea
 
 ### One area only
 
-To give a single area its own look, open that area's settings from the Regions tools and choose **Area Look** in its ⋮ menu. This also works for areas you drew yourself. **Goes through walls** there counts for that one area. An area that came from an ability can go back to **Same as the ability**.
+To give a single area its own look, open that area's settings from the Regions tools and choose **Area Look** in its ⋮ menu. This also works for areas you drew yourself. **Goes through walls** there counts for that one area. An area that came from an ability can go back to **Same as the ability**, for its look and for walls.
 
 ### Good to know
 

@@ -333,6 +333,11 @@ try {
   await api("set", reek, { look: "miasma", ignoreWalls: false }); await settle(1200);
   const back = await wallsOf();
   check("switched off, walls stop it again", back[0].restricted && !back[0].behind && !back[0].took && j(await flagOf(reek)) === j({ look: "miasma" }), j({ back, flag: await flagOf(reek) }));
+  // As if a player had changed the ability with no GM there: the area is behind until a GM's Foundry starts.
+  await page.evaluate(MOD => canvas.scene.regions.contents[0].update({ "restriction.enabled": false, [`flags.${MOD}.ignoreWalls`]: true }), MOD);
+  await login(); await loaded(); await page.evaluate(() => { ui.sidebar.collapse?.(); canvas.tokens.activate(); }); await pan(1300, 1000, 0.8); await settle(900);
+  const caughtUp = await wallsOf();
+  check("an area that was left behind catches up when a GM's Foundry starts", caughtUp[0].restricted && !caughtUp[0].took, j(caughtUp));
   await api("set", howl, { ignoreWalls: true });
   const lookless = (await api("audit", actorUuid)).find(r => r.uuid === howl), mistake = await api("setMany", { [howl]: { ignoreWalls: "yes" } });
   check("it works without a look, and a mistake is refused", lookless.look === null && lookless.ignoreWalls && j(await flagOf(howl)) === j({ ignoreWalls: true }) && /true or false/.test(mistake.problems[howl]), j({ lookless, mistake }));
@@ -456,7 +461,9 @@ try {
   await page.click(`${app} [name=ignoreWalls]`); await settle(900);
   const freed = await page.evaluate(() => canvas.scene.regions.contents[0].restriction.enabled);
   check("one area can go through walls without its ability", !freed && !("ignoreWalls" in await flagOf(reek)) && (await shown()).look === "follow");
-  await page.click(`${app} [name=ignoreWalls]`); await settle(900);
+  await page.selectOption(`${app} [name=look]`, "none"); await settle(900);
+  await page.selectOption(`${app} [name=look]`, "follow"); await loaded();
+  check("going back to its ability's brings the walls back too", await page.evaluate(() => canvas.scene.regions.contents[0].restriction.enabled));
   check("and can go back to its ability's", (await areas())[0].look === "miasma" && (await shown()).look === "follow");
   await page.evaluate(async () => { for ( const a of [...foundry.applications.instances.values()] ) if ( a.element?.matches(".gsre-window") ) await a.close(); await canvas.scene.regions.contents[0].sheet.render({ force: true }); }); await settle(900);
   const inConfig = await page.evaluate(() => [...canvas.scene.regions.contents[0].sheet._headerControlButtons()].some(c => c.action === "gsreLook"));

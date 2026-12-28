@@ -123,10 +123,12 @@ export class LookWindow extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The window saves as soon as something changes, so areas that are already on the map show it. */
   static async #save(event, form, { object }) {
     const { ignoreWalls } = object;
-    if ( object.look === FOLLOW ) return void await this.doc.update(followChange(this.doc, { ignoreWalls }));
+    const picked = event.target?.name === "look";
+    // An area that shows its ability's look can still have its own way with walls.
+    if ( object.look === FOLLOW ) return void await this.doc.update(picked ? followChange(this.doc) : settingsChange(this.doc, { ignoreWalls }));
     const before = readLook(this.#saved.look).data;
     // Another look starts with its own colour and strength, not the ones chosen for the last.
-    const wanted = event.target?.name === "look" || object.look !== before?.look ? { look: object.look } : { file: before.file, ...object };
+    const wanted = picked || object.look !== before?.look ? { look: object.look } : { file: before.file, ...object };
     await this.#write(wanted, ignoreWalls);
   }
 
