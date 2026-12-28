@@ -467,6 +467,8 @@ try {
   }, MOD);
   await loaded(); await settle(1500);
   await shot("10-all-looks-other-shapes");
+  const tiles = await page.evaluate(() => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh && c.region.document.shapes[0].type === "line").map(c => c.shader.uniforms.tileSize));
+  check("a line repeats its art at three times its width", tiles.length === 6 && tiles.every(t => Math.abs(t - 180) < 1), j(tiles));
   check("cones, lines and squares are drawn too", (await areas()).every(a => a.drawn && a.file));
 
   phase = "scenes";
