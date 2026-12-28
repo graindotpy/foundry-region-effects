@@ -2,7 +2,7 @@
 import { strikeSpeed } from "./rules.mjs";
 
 /** The shader's numbers for the ways art can fill an area. */
-export const FILL = { cover: 0, tile: 1, drift: 2, stream: 3 };
+export const FILL = { cover: 0, tile: 1, drift: 2 };
 
 /** How long a look takes to appear, in milliseconds. */
 const FADE_IN = 600;
@@ -47,6 +47,7 @@ export function lookShader() {
       uniform float hazeSize;
       uniform float gloss;      // how much it shines like something wet
       uniform float lightning;
+      uniform float wind;
       uniform float opacity;
       uniform float intensity;  // how much the pattern stands out: 0 is an even tint, 1 the look's own, 2 bold
       uniform float time;
@@ -73,9 +74,9 @@ export function lookShader() {
         return sum / 0.96875;
       }
 
-      // The same value, further from or nearer to its middle.
+      // The same value, nearer to its middle or further from it, without a hard edge where it reaches 0 or 1.
       float contrast(float value) {
-        return clamp(0.5 + (value - 0.5) * intensity, 0.0, 1.0);
+        return intensity <= 1.0 ? 0.5 + (value - 0.5) * intensity : mix(value, smoothstep(0.0, 1.0, value), intensity - 1.0);
       }
 
       // The slow swell of something thick and wet.
@@ -89,13 +90,16 @@ export function lookShader() {
         return texture2D(art, 0.5 + t * core);
       }
 
-      // The picture repeated one way without mirroring, or what blows along it would turn back. Where two copies meet,
-      // a second row shows instead.
-      vec4 streamed(vec2 p) {
-        float x = fract(p.x), y = abs(mod(2.0 * p.y + 1.0, 4.0) - 2.0) - 1.0;
-        vec4 one = texture2D(art, 0.5 + vec2(2.0 * x - 1.0, y) * core);
-        vec4 two = texture2D(art, 0.5 + vec2(2.0 * fract(x + 0.5) - 1.0, -y) * core);
-        return mix(two, one, smoothstep(0.05, 0.3, min(x, 1.0 - x)));
+      // Wind: long thin streaks that race along x, a little wavy, in gusts.
+      float gusts(vec2 q) {
+        float sum = 0.0;
+        for ( int i = 0; i < 2; i++ ) {
+          float layer = float(i), pace = time * (1.5 + 0.8 * layer);
+          float y = q.y + 0.4 * noise(vec2(q.x * 0.9 - pace * 0.6, q.y * 0.8 + 9.0 * layer));
+          float streak = noise(vec2(q.x * 0.7 - pace, y * (15.0 + 12.0 * layer) + 31.0 * layer));
+          sum += smoothstep(0.58, 0.95, streak) * smoothstep(0.25, 0.65, noise(vec2(q.x * 0.35 - pace * 0.7, q.y * 1.1 + 17.0 * layer)));
+        }
+        return min(sum, 1.0);
       }
 
       // Lightning: thin winding lines that light up in one part of the area at a time, about twice a second.
@@ -127,7 +131,6 @@ export function lookShader() {
             if ( uv.x > 0.0 && uv.y > 0.0 && uv.x < 1.0 && uv.y < 1.0 ) a = texture2D(art, uv);
           }
           else if ( fill == 1 ) a = repeated(2.0 * p / tileSize);
-          else if ( fill == 3 ) a = streamed(vec2(dot(p, along), dot(p, vec2(-along.y, along.x))) / tileSize);
           else {
             vec4 one = repeated(2.0 * p / tileSize + vec2(time * 0.05, time * 0.02));
             vec4 two = repeated(mat2(0.8, 0.6, -0.6, 0.8) * p * 1.3 / tileSize - vec2(time * 0.03, time * 0.045));
@@ -159,6 +162,10 @@ export function lookShader() {
           float shine = pow(max(dot(normal, normalize(vec3(-0.45, -0.55, 1.4))), 0.0), 60.0);
           result.rgb = result.rgb * mix(1.0, 0.35 + 0.8 * shade, wet) + vec3(0.4 * shine * wet * result.a);
         }
+        if ( wind * intensity > 0.0 ) {
+          float streaks = min(wind * intensity * gusts(vec2(dot(q, along), dot(q, vec2(-along.y, along.x)))), 1.0);
+          result = vec4(mix(colour, vec3(1.0), 0.6) * streaks, streaks) + result * (1.0 - streaks);
+        }
         if ( lightning * intensity > 0.0 ) {
           float glow = lightning * intensity * arcs(q);
           result += vec4(mix(vec3(0.35, 0.6, 1.0), vec3(1.0), smoothstep(0.5, 1.2, glow)) * glow, glow) * (1.0 - 0.5 * result.a);
@@ -173,7 +180,7 @@ export function lookShader() {
 
     static defaultUniforms = {
       tintAlpha: [1, 1, 1, 1], art: null, edge: null, edgeFrame: [0, 0, 1], middle: [0, 0], artHalf: 1, tileSize: 1, core: 0.35, along: [1, 0],
-      fill: 0, artAlpha: 0, recolour: 0, levels: [0, 1], colour: [1, 1, 1], haze: 0, hazeFloor: 0.25, hazeSize: 1, gloss: 0, lightning: 0, opacity: 1, intensity: 1, time: 0, strikes: 0, appear: 1
+      fill: 0, artAlpha: 0, recolour: 0, levels: [0, 1], colour: [1, 1, 1], haze: 0, hazeFloor: 0.25, hazeSize: 1, gloss: 0, lightning: 0, wind: 0, opacity: 1, intensity: 1, time: 0, strikes: 0, appear: 1
     };
 
     /** When the look began to fade in, or null for one that is there at once. */

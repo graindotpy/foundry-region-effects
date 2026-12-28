@@ -33,7 +33,7 @@ flags: { "grainserver-region-effects": { look: "miasma", opacity: 0.4 } }   // w
 | `speed` | 0.1 to 3, of the art and of everything the shader moves |
 | `above` | `true` to draw over creatures |
 | `file` | A path, or a path in Sequencer's database such as `jb2a.fog_cloud.01.white`. Required for `custom`. |
-| `fill` | `auto`, `cover` (one picture), `tile` (repeated), `drift` (two repeats sliding over each other) or `stream` (repeated along a line or cone) |
+| `fill` | `auto`, `cover` (one picture), `tile` (repeated) or `drift` (two repeats sliding over each other) |
 
 Looks: `miasma` `fog` `chill` `smoke` `dread` `darkness` `ice` `fire` `decay` `blight` `holy` `arcane` `storm` `wind`
 `slime` `blood` `oil` `web` `vines` `lava` `tentacles` `blades`.
@@ -70,7 +70,8 @@ await api.setMany({ [item.uuid]: "miasma", [other.uuid]: { look: "fire", colour:
   one shown, so changes reach areas that are already out. The copy is for when it is gone.
 - `scripts/effects.mjs` adds a `RegionMesh` with a shader of our own to `canvas.primary`, between the drawings and the
   tokens. That is Foundry's own geometry for the region, so walls cut it and it moves with the token on every frame.
-- `scripts/shader.mjs` paints the art (cover, repeated, drifting or streaming), a drifting haze under it, and a soft edge.
+- `scripts/shader.mjs` paints the art (cover, repeated or drifting), a drifting haze under it, shine, lightning and wind of its
+  own, and a soft edge.
   `scripts/painter.mjs` feeds it. The soft edge is a small blurred picture of the region's polygons.
 - One video element serves every area with the same file and speed (`scripts/art.mjs`), and stops with the last.
 - An item on an unlinked token that the token shares with its actor is saved on the actor, so the token doesn't get a

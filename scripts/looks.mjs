@@ -8,16 +8,15 @@ export const MOD = "grainserver-region-effects";
  * - "cover": one picture, centred, as large as the area.
  * - "tile": the middle of the picture repeated at a fixed size, for lines, cones and very large areas.
  * - "drift": two repeats of it sliding over each other, for anything made of cloud.
- * - "stream": repeats of it one after another along a line or cone, for anything that blows one way.
  * - "auto": "cover" for round and square areas, "tile" for the rest.
  */
-export const FILLS = ["auto", "cover", "tile", "drift", "stream"];
+export const FILLS = ["auto", "cover", "tile", "drift"];
 
 /**
  * Every look. `art` is a path in Sequencer's database, from JB2A's Patreon pack. `haze` is the strength of the drifting
  * colour under the art, which also stands in for the art when it can't be found. `recolour` paints the art in the look's
  * colour; `levels` are the art's darkest and lightest, so that its shading survives that.
- * `hazeFloor` is how much haze is left where it is thinnest, `gloss` a wet shine and `lightning` winding arcs. `pad` is
+ * `hazeFloor` is how much haze is left where it is thinnest, `gloss` a wet shine, `lightning` winding arcs and `wind` streaks that blow along a line or cone. `pad` is
  * how much larger than the area the picture is drawn, because the art doesn't reach its edges, and `core` is the part of
  * it, from the middle out, that can be repeated. `elsewhere` is what changes in areas that aren't round, for art that is
  * a circle itself.
@@ -30,7 +29,7 @@ export const LOOKS = {
   dread: { colour: "#5b2f86", opacity: 0.6, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, levels: [0.56, 0.79], artAlpha: 0.55, haze: 0.8, core: 0.3, tile: 5, edge: 0.9 },
   darkness: { colour: "#0b0a10", opacity: 0.9, art: "jb2a.darkness.black", fill: "drift", recolour: 0, artAlpha: 1, haze: 0.95, hazeFloor: 0.8, core: 0.3, tile: 5, edge: 0.5 },
   ice: { colour: "#9fd4f2", opacity: 0.6, art: "jb2a.sleet_storm.01.blue", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.2, pad: 1.05, core: 0.32, tile: 6, edge: 0.3 },
-  fire: { colour: "#ff7a1a", opacity: 0.75, art: "jb2a.scorched_earth.orange", fill: "auto", recolour: 0, levels: [0.1, 0.51], artAlpha: 0.9, haze: 0.45, pad: 1.03, core: 0.32, tile: 5, edge: 0.4 },
+  fire: { colour: "#ff7a1a", opacity: 0.55, art: "jb2a.scorched_earth.orange", fill: "auto", recolour: 0, levels: [0.1, 0.51], artAlpha: 0.9, haze: 0.45, pad: 1.03, core: 0.32, tile: 5, edge: 0.4 },
   decay: { colour: "#a3182b", opacity: 0.75, art: "jb2a.ground_cracks.01.dark_red", fill: "auto", recolour: 0, levels: [0.08, 0.29], artAlpha: 1, haze: 0.7, hazeFloor: 0.5, pad: 1.08, core: 0.28, tile: 5, edge: 0.6 },
   blight: { colour: "#6fae3a", opacity: 0.7, art: "jb2a.scorched_earth.02.green", fill: "auto", recolour: 0, levels: [0.22, 0.83], artAlpha: 0.9, haze: 0.4, hazeFloor: 0.4, pad: 1.1, core: 0.32, tile: 5, edge: 0.5 },
   holy: { 
@@ -43,8 +42,8 @@ export const LOOKS = {
   },
   storm: { colour: "#46587e", opacity: 0.85, art: "jb2a.static_electricity.01.blue", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.65, hazeFloor: 0.4, lightning: 1, core: 0.45, tile: 3, edge: 0.6 },
   wind: { 
-    colour: "#c9d6db", opacity: 0.55, art: "jb2a.whirlwind.bluegrey", fill: "cover", recolour: 0, artAlpha: 0.9, haze: 0.15, pad: 1.1, core: 0.3, tile: 6, edge: 0.5,
-    elsewhere: { art: "jb2a.wind_stream.1200.white", fill: "stream", artAlpha: 9, haze: 0.4, core: 0.48, tile: 8 }
+    colour: "#dfe9ee", opacity: 0.75, art: "jb2a.whirlwind.bluegrey", fill: "cover", recolour: 0, artAlpha: 0.9, haze: 0.15, pad: 1.1, core: 0.3, tile: 6, edge: 0.5,
+    elsewhere: { art: "", wind: 0.65, haze: 0.45, hazeFloor: 0.4 }
   },
   slime: { colour: "#76b52a", opacity: 0.75, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.95, hazeFloor: 0.9, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
   blood: { colour: "#7d0d12", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.95, hazeFloor: 0.9, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
@@ -52,7 +51,7 @@ export const LOOKS = {
   web: { colour: "#e8e8ea", opacity: 0.85, art: "jb2a.web.loop.002.white", fill: "auto", recolour: 0, levels: [0.2, 0.7], artAlpha: 1, haze: 0.08, pad: 1.5, core: 0.28, tile: 4, edge: 0.3 },
   lava: { colour: "#ff3d14", opacity: 0.9, art: "jb2a.scorched_earth.red", fill: "auto", recolour: 0, levels: [0.1, 0.51], artAlpha: 1, haze: 0.5, pad: 1.03, core: 0.32, tile: 5, edge: 0.3 },
   tentacles: { colour: "#3a2350", opacity: 0.9, art: "jb2a.black_tentacles.dark_purple", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.4, pad: 1.15, core: 0.35, tile: 4, edge: 0.4 },
-  blades: { colour: "#8fc7ff", opacity: 0.85, art: "jb2a.cloud_of_daggers.daggers.blue", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.2, pad: 1.05, core: 0.4, tile: 3, edge: 0.4 },
+  blades: { colour: "#8fc7ff", opacity: 0.7, art: "jb2a.cloud_of_daggers.daggers.blue", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.2, pad: 1.05, core: 0.34, tile: 3, edge: 0.4 },
   vines: { colour: "#4f7a2c", opacity: 0.95, art: "jb2a.entangle.green", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.12, core: 0.48, tile: 4, edge: 0.2 }
 };
 
@@ -119,7 +118,7 @@ export function fullLook(saved) {
   const { elsewhere, ...own } = base;
   const full = { pad: 1, intensity: 1, size: 1, speed: 1, above: false, ...own, ...rest, colour: colour ?? base.colour };
   if ( file ) Object.assign(full, { art: file, recolour: colour ? 1 : 0, artAlpha: 1, haze: Math.min(base.haze, 0.3) });
-  else if ( elsewhere ) full.elsewhere = data.fill ? { ...elsewhere, fill: data.fill } : elsewhere;
+  else if ( elsewhere ) full.elsewhere = data.fill && elsewhere.fill ? { ...elsewhere, fill: data.fill } : elsewhere;
   // A look with art in its own colours is repainted once another colour is asked for.
   if ( !file && colour && colour !== base.colour.toLowerCase() ) full.recolour = 1;
   return full;

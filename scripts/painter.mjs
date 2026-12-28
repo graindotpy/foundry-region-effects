@@ -65,6 +65,7 @@ export class LookPainter {
     uniforms.hazeFloor = look.hazeFloor ?? 0.25;
     uniforms.gloss = look.gloss ?? 0;
     uniforms.lightning = look.lightning ?? 0;
+    uniforms.wind = look.wind ?? 0;
     uniforms.opacity = look.opacity;
     uniforms.intensity = look.intensity;
     this.shader.speed = look.speed;

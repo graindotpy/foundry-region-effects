@@ -217,11 +217,12 @@ try {
 
   // Sequencer only opens its database once a scene has been drawn.
   await page.waitForFunction(() => Sequencer.Database.entryExists("jb2a.fog_cloud.01.white"), null, { timeout: 60000 });
-  const art = await page.evaluate(MOD => Object.entries(game.modules.get(MOD).api.looks()).flatMap(([id, l]) => [l.art, l.artElsewhere].filter(art => !Sequencer.Database.entryExists(art)).map(art => `${id}: ${art}`)), MOD);
+  const art = await page.evaluate(MOD => Object.entries(game.modules.get(MOD).api.looks()).flatMap(([id, l]) => [l.art, l.artElsewhere].filter(art => art && !Sequencer.Database.entryExists(art)).map(art => `${id}: ${art}`)), MOD);
   check("JB2A has the art of every look", !art.length, art.join());
 
   phase = "listing";
   const actorUuid = await page.evaluate(() => game.actors.getName("RE Abomination").uuid);
+  const LOOKS = Object.keys(await api("looks")).length;
   const reek = await uuidOf("RE Abomination", "Reeking Corpse"), breath = await uuidOf("RE Abomination", "Fire Breath"), howl = await uuidOf("RE Abomination", "Howl");
   const rows = await api("audit", actorUuid);
   check("audit lists the abilities that place an area, with a suggestion", rows.length === 3 && rows.every(r => r.look === null) && j(rows.map(r => r.suggestion)) === j(["miasma", "fire", null]) && rows[0].areas[0].follows && !rows[1].areas[0].follows, j(rows));
@@ -339,7 +340,7 @@ try {
       raw: [...el.querySelectorAll("label, p, button, option")].filter(e => /GSRE/.test(e.textContent)).length };
   }, app);
   const first = await shown();
-  check("it opens on the look the ability has", first?.title === "Area Look: Reeking Corpse" && first.look === "miasma" && first.options === 21 && !first.file && !first.reset && !first.raw, j(first));
+  check("it opens on the look the ability has", first?.title === "Area Look: Reeking Corpse" && first.look === "miasma" && first.options === LOOKS + 2 && !first.file && !first.reset && !first.raw, j(first));
   const previewed = await page.evaluate(app => {
     const c = document.querySelector(`${app} .gsre-preview`); const { data } = c.getContext("2d").getImageData(90, 60, 40, 40);
     let g = 0; for ( let i = 0; i < data.length; i += 4 ) g += data[i + 1] - (data[i] + data[i + 2]) / 2; return g / 1600;
@@ -347,7 +348,7 @@ try {
   check("its picture shows the look", previewed > 6, String(previewed));
   await shot("4-window");
   await page.selectOption(`${app} [name=look]`, "fire"); await loaded();
-  check("picking another look saves it and changes the area on the map", j(await flagOf(reek)) === j({ look: "fire" }) && /ground_?crack/i.test((await areas())[0].file), j(await areas()));
+  check("picking another look saves it and changes the area on the map", j(await flagOf(reek)) === j({ look: "fire" }) && /scorched_?earth/i.test((await areas())[0].file), j(await areas()));
   await page.evaluate(app => { const s = document.querySelector(`${app} range-picker[name=opacity] input[type=range]`); s.value = 0.3; s.dispatchEvent(new Event("input", { bubbles: true })); s.dispatchEvent(new Event("change", { bubbles: true })); }, app); await settle(900);
   const tuned = await shown();
   check("a slider saves only what it changed", j(await flagOf(reek)) === j({ look: "fire", opacity: 0.3 }) && tuned.reset, j({ flag: await flagOf(reek), tuned }));
@@ -371,7 +372,7 @@ try {
   phase = "one area";
   await page.evaluate(MOD => game.modules.get(MOD).api.open(canvas.scene.regions.contents[0]), MOD); await settle(1200);
   const areaWindow = await shown();
-  check("an area placed from an ability says so", areaWindow.look === "follow" && areaWindow.options === 22, j(areaWindow));
+  check("an area placed from an ability says so", areaWindow.look === "follow" && areaWindow.options === LOOKS + 3, j(areaWindow));
   await page.selectOption(`${app} [name=look]`, "blight"); await loaded();
   check("one area can have a look of its own", (await areas())[0].look === "blight" && (await flagOf(reek)).look === "miasma");
   await page.selectOption(`${app} [name=look]`, "none"); await settle(900);
@@ -463,7 +464,6 @@ try {
     await canvas.scene.createEmbeddedDocuments("Drawing", looks.map((look, i) => ({ x: 80 + (i % 7) * 410, y: 436 + Math.floor(i / 7) * 460, shape: { type: "r", width: 360, height: 40 }, text: look, fontSize: 32, strokeWidth: 0, strokeAlpha: 0, fillAlpha: 0, textColor: "#ffffff" })));
   }, MOD);
   await pan(1490, 760, 0.52); await loaded(); await settle(1500);
-  const LOOKS = Object.keys(await api("looks")).length;
   const every = await areas();
   check("every look is drawn with its art", every.length === LOOKS && every.every(a => a.drawn && a.file), j(every.filter(a => !a.drawn || !a.file)));
   await page.mouse.click(800, 985); await settle(1500); // videos wait for the first click
@@ -484,10 +484,10 @@ try {
   await shot("10-all-looks-other-shapes");
   const tiles = await page.evaluate(() => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh && c.region.document.shapes[0].type === "line").map(c => ({ size: c.shader.uniforms.tileSize, along: [...c.shader.uniforms.along], turned: c.region.document.shapes[0].rotation === 45 })));
   check("a line repeats its art at three times its width, also a turned one", tiles.length === 8 && tiles.every(t => Math.abs(t.size - 180) < 1), j(tiles));
-  check("art that blows one way turns with its line", tiles.filter(t => t.turned).length === 1 && tiles.every(t => Math.abs(t.along[1] - (t.turned ? Math.SQRT1_2 : 0)) < 0.01), j(tiles));
-  const pictures = Object.fromEntries((await areas()).map(a => [a.name, a.file]));
-  check("wind on a line has other art than on a circle", /wind.?stream/i.test(pictures.wind) && /whirlwind/i.test(every.find(a => a.name === "wind").file), j(pictures.wind));
-  check("cones, lines and squares are drawn too", (await areas()).every(a => a.drawn && a.file));
+  check("wind turns with its line", tiles.filter(t => t.turned).length === 1 && tiles.every(t => Math.abs(t.along[1] - (t.turned ? Math.SQRT1_2 : 0)) < 0.01), j(tiles));
+  const winds = await page.evaluate(() => canvas.primary.children.filter(c => c instanceof foundry.canvas.placeables.regions.RegionMesh && c.region.document.name === "wind").map(c => c.shader.uniforms.wind));
+  check("wind on a line is streaks, and on a circle a whirl", winds.length === 2 && winds.every(Boolean) && /whirlwind/i.test(every.find(a => a.name === "wind").file), j(winds));
+  check("cones, lines and squares are drawn too", (await areas()).every(a => a.drawn && (a.file || a.name === "wind")));
 
   phase = "scenes";
   await page.evaluate(async () => { const s = await Scene.implementation.create({ name: "RE Empty", width: 1000, height: 1000 }); await s.view(); }); await settle(1500);
@@ -495,9 +495,9 @@ try {
   await page.evaluate(() => game.scenes.getName("RE Scene").view());
   await page.waitForFunction(() => canvas.scene?.name === "RE Scene" && canvas.ready, null, { timeout: 60000 });
   await loaded();
-  check("coming back draws it all again", (await areas()).every(a => a.drawn && a.file) && await meshes() === LOOKS + 1);
+  check("coming back draws it all again", (await areas()).every(a => a.drawn && (a.file || a.name === "wind")) && await meshes() === LOOKS + 1);
   await login(); await loaded();
-  check("and so does reloading Foundry", (await areas()).every(a => a.drawn && a.file) && await meshes() === LOOKS + 1);
+  check("and so does reloading Foundry", (await areas()).every(a => a.drawn && (a.file || a.name === "wind")) && await meshes() === LOOKS + 1);
 
   phase = "clean up";
   await removeFixtures();

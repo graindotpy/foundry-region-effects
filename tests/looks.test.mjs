@@ -65,11 +65,11 @@ test("a file of one's own replaces the art, in its own colours", () => {
 });
 
 test("what a look does in areas that aren't round goes with its own art only", () => {
-  assert.equal(fullLook("wind").elsewhere.fill, "stream");
-  assert.equal(fullLook({ look: "wind", fill: "tile" }).elsewhere.fill, "tile");
+  assert.equal(fullLook("holy").elsewhere.fill, "tile");
+  assert.equal(fullLook({ look: "holy", fill: "drift" }).elsewhere.fill, "drift");
   assert.equal(fullLook({ look: "wind", colour: "#00ff00" }).recolour, 1);
   assert.equal(fullLook({ look: "wind", file: "art/swamp.webm" }).elsewhere, undefined);
-  for ( const [id, { elsewhere }] of Object.entries(LOOKS) ) if ( elsewhere ) assert.ok(FILLS.includes(elsewhere.fill) && elsewhere.art, id);
+  for ( const [id, { elsewhere }] of Object.entries(LOOKS) ) if ( elsewhere ) assert.ok(elsewhere.art ? FILLS.includes(elsewhere.fill) : elsewhere.wind, id);
 });
 
 test("only what differs from the look is saved", () => {

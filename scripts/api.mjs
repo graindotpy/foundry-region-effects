@@ -8,7 +8,7 @@ import { LookWindow } from "./window.mjs";
 /** Every look by name, with the colour and strength it has unless a saved one says otherwise. */
 function looks() {
   return Object.fromEntries(Object.entries(LOOKS).map(([id, { colour, opacity, fill, art, elsewhere }]) =>
-    [id, { label: game.i18n.localize(`GSRE.Look.${id}`), colour, opacity, fill, art, artElsewhere: elsewhere?.art ?? art }]));
+    [id, { label: game.i18n.localize(`GSRE.Look.${id}`), colour, opacity, fill, art, artElsewhere: elsewhere ? elsewhere.art : art }]));
 }
 
 /** The items of an actor, a scene's creatures, a compendium, a list of those, or by default the whole world. */
