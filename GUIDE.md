@@ -1,0 +1,71 @@
+---
+category: Running combat
+audience: GM
+---
+
+# Region Effects
+
+Gives the area of an ability or spell an animated look, such as a faint green miasma around a rotting monster.
+
+## What it's for
+
+Foundry shows the area of an ability as coloured squares. They say where the area is, not what it is. With this module you choose a look for an ability once, and every area placed from it is filled with fog, fire, webs or whatever you picked. The look fills the area exactly, moves with the creature when the area does, stops at walls and goes away with the area.
+
+## When to use it
+
+Use it for areas that stay on the map for a while: an aura around a monster, a cloud, burning ground, webs. For a blast that is over in a moment, Automated Animations is the better tool.
+
+## How it plays at the table
+
+### Choosing a look
+
+1. Open the ability or spell from the creature's sheet.
+2. Open the ⋮ menu at the top of its window and choose **Area Look**. It is there for everything that places an area.
+3. Pick a look. If the module has a good idea of what suits the ability, there is a button for that too.
+
+The small picture at the top shows what you will get. Everything is saved as you change it, and areas that are already on the map change along.
+
+From then on, use the ability as you always do. When you place its area, the look comes with it, for the players too.
+
+### The looks
+
+| Look | Good for |
+| --- | --- |
+| Miasma | Stench, poison, disease |
+| Fog, Smoke, Chill | Clouds, ash, cold air |
+| Darkness, Dread | Magical darkness, fear and shadow |
+| Ice storm, Lightning, Whirlwind | Blizzards, storms, strong wind |
+| Burning ground, Death and decay, Blighted ground | Ground that hurts whoever stands on it |
+| Holy light, Arcane energy | Blessings, wards and magic circles |
+| Webs, Vines, Oil, Slime, Blood | Ground that is hard to cross |
+| Your own file | Any video or picture, including everything in JB2A |
+
+### Making it your own
+
+Each look can be changed for one ability:
+
+- **Colour:** paints the look in another colour, such as a purple fog.
+- **Strength:** how solid it is. Lower is fainter.
+- **Size of the pattern:** makes the clouds or cracks larger or smaller. The area itself stays the same size.
+- **Speed:** how fast the animation plays.
+- **Over creatures:** draws the look over the creatures in the area instead of under them, for thick fog.
+
+**Back to the look's own settings** undoes all of these.
+
+### One area only
+
+To give a single area its own look, open that area's settings from the Regions tools and choose **Area Look** in its ⋮ menu. This also works for areas you drew yourself. An area that came from an ability can go back to **Same as the ability**.
+
+### Good to know
+
+- An ability shares its look with every token of the same monster.
+- A look on an area that is hidden from players is hidden too. You see it at half strength.
+- If you also gave the ability an area animation in Automated Animations, both will play. Turn one of them off.
+- The animations come from JB2A, free or Patreon. Without it, a look is only a drifting colour.
+
+## Settings
+
+| Setting | Who | Default | What it does |
+| --- | --- | --- | --- |
+| Show area looks | Each person | On | Turn it off on a slow computer. Areas then look the way Foundry draws them. |
+| Foundry's coloured squares under a look | Each person | Faint | How much of Foundry's own colouring stays visible under a look: as Foundry draws it, faint or hidden. It is always at full strength while you work with the Regions tools. |

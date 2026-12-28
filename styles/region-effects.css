@@ -1,0 +1,2 @@
+.gsre-window .gsre-body { display: flex; flex-direction: column; gap: 0.75rem; }
+.gsre-window .gsre-preview { width: 220px; height: 220px; align-self: center; border-radius: 6px; }

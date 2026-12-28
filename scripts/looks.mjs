@@ -1,0 +1,158 @@
+/** The looks, how a saved look is read, and which look suits an ability. No Foundry globals. */
+
+/** The module's id, which is also the flag scope a look is saved under. */
+export const MOD = "grainserver-region-effects";
+
+/**
+ * How the art fills an area:
+ * - "cover": one picture, centred, as large as the area.
+ * - "tile": the middle of the picture repeated at a fixed size, for lines, cones and very large areas.
+ * - "drift": two repeats of it sliding over each other, for anything made of cloud.
+ * - "auto": "cover" for round and square areas, "tile" for the rest.
+ */
+export const FILLS = ["auto", "cover", "tile", "drift"];
+
+/**
+ * Every look. `art` is a path in Sequencer's database that both JB2A packs have. `haze` is the strength of the drifting
+ * colour under the art, which also stands in for the art when it can't be found. `recolour` paints the art in the look's
+ * colour, so both packs look the same. `pad` is how much larger than the area the picture is drawn, because the art
+ * doesn't reach its edges, and `core` is the part of it, from the middle out, that can be repeated.
+ */
+export const LOOKS = {
+  miasma: { colour: "#86a83c", opacity: 0.55, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.5, haze: 0.75, core: 0.3, tile: 5, edge: 0.9 },
+  fog: { colour: "#d9e2e6", opacity: 0.75, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.8, haze: 0.7, core: 0.3, tile: 6, edge: 0.8 },
+  chill: { colour: "#a9dcf5", opacity: 0.5, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.55, haze: 0.7, core: 0.3, tile: 5, edge: 0.9 },
+  smoke: { colour: "#4a4744", opacity: 0.75, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.8, haze: 0.8, core: 0.3, tile: 5, edge: 0.8 },
+  dread: { colour: "#5b2f86", opacity: 0.6, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.55, haze: 0.8, core: 0.3, tile: 5, edge: 0.9 },
+  darkness: { colour: "#0b0a10", opacity: 0.9, art: "jb2a.darkness.black", fill: "drift", recolour: 0, artAlpha: 1, haze: 0.9, core: 0.3, tile: 5, edge: 0.5 },
+  ice: { colour: "#9fd4f2", opacity: 0.6, art: "jb2a.sleet_storm.01.blue", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.2, pad: 1.05, core: 0.32, tile: 6, edge: 0.3 },
+  fire: { colour: "#ff7a1a", opacity: 0.8, art: "jb2a.ground_cracks.orange.01", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.45, pad: 1.08, core: 0.28, tile: 5, edge: 0.4 },
+  decay: { colour: "#a3182b", opacity: 0.75, art: "jb2a.ground_cracks.orange.01", fill: "auto", recolour: 1, artAlpha: 0.9, haze: 0.6, pad: 1.08, core: 0.28, tile: 5, edge: 0.5 },
+  blight: { colour: "#7fd13b", opacity: 0.7, art: "jb2a.ground_cracks.orange.01", fill: "auto", recolour: 1, artAlpha: 0.8, haze: 0.5, pad: 1.08, core: 0.28, tile: 5, edge: 0.5 },
+  holy: { colour: "#ffd97a", opacity: 0.6, art: "jb2a.spirit_guardians.blueyellow.ring", fill: "cover", recolour: 0, artAlpha: 1, haze: 0.4, pad: 1.05, core: 0.35, tile: 6, edge: 0.6 },
+  arcane: { colour: "#6f8cff", opacity: 0.65, art: "jb2a.energy_field.01.blue", fill: "cover", recolour: 1, artAlpha: 0.9, haze: 0.45, pad: 1.05, core: 0.35, tile: 6, edge: 0.4 },
+  storm: { colour: "#4b5f86", opacity: 0.8, art: "jb2a.static_electricity.02.blue", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.6, pad: 1, core: 0.35, tile: 4, edge: 0.6 },
+  wind: { colour: "#c9d6db", opacity: 0.55, art: "jb2a.whirlwind.bluegrey", fill: "cover", recolour: 0, artAlpha: 0.9, haze: 0.15, pad: 1.1, core: 0.3, tile: 6, edge: 0.5 },
+  slime: { colour: "#76b52a", opacity: 0.75, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, artAlpha: 1, haze: 0.2, core: 0.2, tile: 5, edge: 0.3 },
+  blood: { colour: "#7d0d12", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, artAlpha: 1, haze: 0.2, core: 0.2, tile: 5, edge: 0.3 },
+  oil: { colour: "#2b2520", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 0, artAlpha: 1, haze: 0, core: 0.2, tile: 5, edge: 0.3 },
+  web: { colour: "#e8e8ea", opacity: 0.85, art: "jb2a.web.01", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.08, pad: 1.05, core: 0.45, tile: 4, edge: 0.3 },
+  vines: { colour: "#4f7a2c", opacity: 0.95, art: "jb2a.entangle.green", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.12, core: 0.48, tile: 4, edge: 0.2 }
+};
+
+/** A look that is nothing but a file the GM picked. */
+const CUSTOM = { colour: "#ffffff", opacity: 0.8, art: "", fill: "auto", recolour: 0, artAlpha: 1, haze: 0, pad: 1, core: 0.35, tile: 5, edge: 0.2 };
+
+export const isLook = id => Object.hasOwn(LOOKS, id);
+
+const HEX = /^#[0-9a-f]{6}$/i;
+const between = (value, min, max) => Math.min(max, Math.max(min, value));
+
+/** The settings a saved look may have besides `look`, with what each accepts. */
+const FIELDS = {
+  colour: value => HEX.test(value) ? value.toLowerCase() : undefined,
+  opacity: value => number(value, 0.05, 1),
+  size: value => number(value, 0.25, 4),
+  speed: value => number(value, 0.1, 3),
+  file: value => typeof value === "string" && value.trim() ? value.trim() : undefined,
+  fill: value => FILLS.includes(value) ? value : undefined,
+  above: value => typeof value === "boolean" ? value : undefined
+};
+
+function number(value, min, max) {
+  if ( value === "" || value === null || typeof value === "boolean" || !Number.isFinite(Number(value)) ) return undefined;
+  return between(Number(value), min, max);
+}
+
+/**
+ * Check a look someone wants to save. Takes a name ("miasma") or an object ({ look: "miasma", opacity: 0.4 }).
+ * American "color" is read as "colour".
+ * @returns {{data: object|null, problems: string[]}}  What to save (null for no look), and what is wrong with it.
+ */
+export function readLook(input) {
+  if ( input === null || input === undefined || input === "" || input === "none" ) return { data: null, problems: [] };
+  const given = typeof input === "string" ? { look: input } : input;
+  if ( typeof given !== "object" || Array.isArray(given) ) return { data: null, problems: ["a look is a name or an object"] };
+  const problems = [];
+  const { look, color, copied: _copied, ...rest } = given;
+  if ( look === "none" ) return { data: null, problems: [] };
+  const id = look || (given.file ? "custom" : "");
+  if ( !id ) return { data: null, problems: ["no look was named"] };
+  if ( id !== "custom" && !isLook(id) ) problems.push(`there is no look called "${id}"`);
+  if ( id === "custom" && !FIELDS.file(given.file) ) problems.push("a custom look needs a file");
+  if ( color !== undefined ) rest.colour ??= color;
+  const data = { look: id };
+  for ( const [key, value] of Object.entries(rest) ) {
+    if ( value === null || value === undefined || value === "" ) continue;
+    if ( !FIELDS[key] ) { problems.push(`"${key}" isn't a setting`); continue; }
+    const read = FIELDS[key](value);
+    if ( read === undefined ) problems.push(`"${value}" isn't a valid ${key}`);
+    else data[key] = read;
+  }
+  return { data, problems };
+}
+
+/** Everything needed to draw a saved look, or null if there is nothing to draw. Bad settings fall back to the look's own. */
+export function fullLook(saved) {
+  const { data } = readLook(saved);
+  if ( !data ) return null;
+  const base = isLook(data.look) ? LOOKS[data.look] : data.file ? CUSTOM : null;
+  if ( !base ) return null;
+  const { file, colour, ...rest } = data;
+  const full = { pad: 1, size: 1, speed: 1, above: false, ...base, ...rest, colour: colour ?? base.colour };
+  if ( file ) Object.assign(full, { art: file, recolour: colour ? 1 : 0, artAlpha: 1, haze: Math.min(base.haze, 0.3) });
+  // A look with art in its own colours is repainted once another colour is asked for.
+  else if ( colour && colour !== base.colour.toLowerCase() ) full.recolour = 1;
+  return full;
+}
+
+/** Leave out every setting that is the same as the look's own, so what is saved says only what was changed. */
+export function trimLook(saved) {
+  const { data } = readLook(saved);
+  if ( !data ) return null;
+  const own = { size: 1, speed: 1, above: false, ...(isLook(data.look) ? LOOKS[data.look] : CUSTOM) };
+  return Object.fromEntries(Object.entries(data).filter(([key, value]) => key === "look" || key === "file" || value !== own[key]));
+}
+
+/* ---- Suggesting a look ---- */
+
+/** Words in an ability's name, in the order they are tried. */
+const NAMES = [
+  [/miasma|stench|reek|plague|pestilen|putrid|rotting|cloudkill|stinking|poison|toxic|noxious|spores?\b|\bgas\b/i, "miasma"],
+  [/slime|ooze|\bacid|\bbile\b|vomit|sludge|corrosi/i, "slime"],
+  [/blood|\bgore|bleed|viscera/i, "blood"],
+  [/blight/i, "blight"],
+  [/decay|defile|wither|unholy|necro|\bdeath|undead|\bsouls?\b/i, "decay"],
+  [/\bwebs?\b/i, "web"],
+  [/entangl|\bvines?\b|thorn|\bplants?\b|\broots?\b|bramble|overgrowth/i, "vines"],
+  [/grease|\boil\b|\btar\b/i, "oil"],
+  [/darkness|shadow|gloom|\bvoid/i, "darkness"],
+  [/\bfear|dread|terror|fright|horror|despair|madness|nightmare|shriek/i, "dread"],
+  [/smoke|\bash(es)?\b|pyroclas/i, "smoke"],
+  [/blizzard|frost|\bice\b|\bicy\b|sleet|glaci|snow|freez/i, "ice"],
+  [/chill|\bcold/i, "chill"],
+  [/fire|flame|\bburn|inferno|\blava\b|magma|scorch|blaz|ember/i, "fire"],
+  [/lightning|storm|thunder|\bshock|electr/i, "storm"],
+  [/\bfog|\bmists?\b|\bclouds?\b|steam|vapou?r/i, "fog"],
+  [/\bholy|sacred|consecrat|radian|spirit guardian|divine|\blight\b|\bbless|sanct/i, "holy"],
+  [/whirlwind|\bwinds?\b|\bgusts?\b|cyclone|tornado|vortex/i, "wind"],
+  [/arcane|magic|\bforce\b|\brunes?\b|glyph/i, "arcane"]
+];
+
+/** The looks a description may bring to mind. The other words turn up in too many descriptions to mean anything. */
+const FROM_TEXT = new Set(["miasma", "web", "vines", "darkness", "ice", "fire", "storm"]);
+
+const DAMAGE = {
+  poison: "miasma", acid: "slime", necrotic: "decay", fire: "fire", cold: "ice", lightning: "storm", thunder: "storm",
+  radiant: "holy", psychic: "dread", force: "arcane"
+};
+
+/**
+ * The look that suits an ability best: by its name, then the damage it does, then its description.
+ * @param {{name: string, damage?: string[], text?: string}} ability
+ * @returns {string|null}
+ */
+export function suggestLook({ name = "", damage = [], text = "" }) {
+  const find = (words, allowed) => NAMES.find(([pattern, look]) => (!allowed || allowed.has(look)) && pattern.test(words))?.[1] ?? null;
+  return find(name) ?? damage.map(type => DAMAGE[type]).find(Boolean) ?? find(text, FROM_TEXT);
+}

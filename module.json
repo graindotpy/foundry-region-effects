@@ -1,0 +1,22 @@
+{
+  "id": "grainserver-region-effects",
+  "title": "[Grainserver] Region Effects",
+  "description": "Gives the area of an ability or spell an animated look, such as a faint green miasma around a rotting monster, that fills the area, follows the creature and stops at walls.",
+  "version": "0.1.0",
+  "authors": [{ "name": "graindotpy" }],
+  "compatibility": { "minimum": "14", "verified": "14.371", "maximum": "14" },
+  "relationships": {
+    "systems": [{ "id": "dnd5e", "type": "system", "compatibility": { "minimum": "6.0.0", "verified": "6.1.2" } }],
+    "requires": [{ "id": "sequencer", "type": "module", "compatibility": { "minimum": "4.0.0", "verified": "4.3.2" }, "reason": "Its database is how JB2A's animations are found." }],
+    "recommends": [
+      { "id": "jb2a_patreon", "type": "module", "reason": "The animations. One of the two JB2A packs is needed; this is the full one for patrons." },
+      { "id": "JB2A_DnD5e", "type": "module", "reason": "The animations. One of the two JB2A packs is needed; this is the free one." }
+    ]
+  },
+  "esmodules": ["scripts/main.mjs"],
+  "styles": ["styles/region-effects.css"],
+  "languages": [{ "lang": "en", "name": "English", "path": "lang/en.json" }],
+  "url": "https://github.com/graindotpy/foundry-region-effects",
+  "manifest": "https://github.com/graindotpy/foundry-region-effects/releases/latest/download/module.json",
+  "download": "https://github.com/graindotpy/foundry-region-effects/releases/latest/download/grainserver-region-effects.zip"
+}

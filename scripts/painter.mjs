@@ -1,0 +1,124 @@
+/** Everything one drawn look needs: its shader, its art and its soft edge. Used on the map and in the preview. */
+import { fillFor, placeArt } from "./rules.mjs";
+import { findFile, give, take } from "./art.mjs";
+import { FILL, lookShader } from "./shader.mjs";
+
+/** The side of the little picture that says how far each spot is from the edge. */
+const EDGE = 256;
+
+export class LookPainter {
+  /** @param {PIXI.Shader} [shader]  The shader to paint with. A new one unless something else made it. */
+  constructor(shader = lookShader().create()) {
+    this.shader = shader;
+    const edge = document.createElement("canvas");
+    edge.width = edge.height = EDGE;
+    this.#pen = edge.getContext("2d");
+    this.#edge = PIXI.Texture.from(edge);
+    Object.assign(shader.uniforms, { edge: this.#edge, art: PIXI.Texture.EMPTY });
+  }
+
+  /** @type {CanvasRenderingContext2D} */
+  #pen;
+
+  #edge;
+
+  /** The art in use, as [file, speed]. */
+  #taken = null;
+
+  #texture = null;
+
+  #destroyed = false;
+
+  /** The look being painted, from `fullLook`. */
+  look = null;
+
+  /** The file its art comes from. Null if the look has none, or it can't be found. */
+  get file() {
+    return this.#taken?.[0] ?? null;
+  }
+
+  /** Whether the art is on show. Until then, or without it, a look is its drifting colour alone. */
+  get hasArt() {
+    return !!this.#texture;
+  }
+
+  /** Paint another look: its settings at once, its art as soon as that has loaded. */
+  setLook(look) {
+    this.look = look;
+    const { uniforms } = this.shader;
+    uniforms.colour = [...new PIXI.Color(look.colour).toRgbArray()].slice(0, 3);
+    uniforms.core = look.core;
+    uniforms.recolour = look.recolour;
+    uniforms.opacity = look.opacity;
+    this.#useArt(findFile(look.art), look.speed);
+  }
+
+  async #useArt(file, speed) {
+    const old = this.#taken;
+    if ( (old?.[0] ?? null) === file && (!file || old[1] === speed) ) return this.#showArt();
+    const taken = this.#taken = file ? [file, speed] : null;
+    this.#texture = null;
+    this.#showArt();
+    const loading = file ? take(file, speed) : null;
+    if ( old ) give(...old);
+    if ( !loading ) return;
+    const texture = await loading;
+    if ( this.#destroyed || this.#taken !== taken ) return;
+    this.#texture = texture;
+    this.#showArt();
+  }
+
+  #showArt() {
+    const { shader: { uniforms }, look } = this;
+    uniforms.art = this.#texture ?? PIXI.Texture.EMPTY;
+    uniforms.artAlpha = this.#texture ? look.artAlpha : 0;
+    uniforms.haze = this.#texture ? look.haze : Math.max(look.haze, 0.5);
+  }
+
+  /**
+   * Fit the look to an area.
+   * @param {object} area
+   * @param {{type: string, x: number, y: number, width: number, height: number}[]} area.shapes  Its whole shapes.
+   * @param {{points: number[]}[]} area.polygons   What walls leave of them.
+   * @param {{x: number, y: number, width: number, height: number}} area.bounds  The bounds of those polygons.
+   * @param {number} area.square                   The size of a grid square.
+   */
+  fit({ shapes, polygons, bounds, square }) {
+    const place = placeArt(shapes);
+    if ( !place || !(bounds.width > 0 && bounds.height > 0) ) return;
+    const { shader: { uniforms }, look } = this;
+    uniforms.middle = [place.x, place.y];
+    uniforms.artHalf = place.half * look.pad * look.size;
+    uniforms.tileSize = look.tile * square * look.size;
+    uniforms.hazeSize = 1.6 * square * look.size;
+    uniforms.fill = FILL[fillFor(look.fill, place.cover)];
+    this.#drawEdge(polygons, bounds, look.edge * square);
+  }
+
+  #drawEdge(polygons, bounds, width) {
+    const pen = this.#pen;
+    // A small area has to keep a middle that isn't faded.
+    const fade = Math.min(width, Math.min(bounds.width, bounds.height) / 4);
+    const side = Math.max(bounds.width, bounds.height) + 2 * fade;
+    const left = bounds.x - fade, top = bounds.y - fade;
+    const scale = EDGE / side;
+    pen.setTransform(1, 0, 0, 1, 0, 0);
+    pen.clearRect(0, 0, EDGE, EDGE);
+    pen.filter = `blur(${Math.max(0.5, fade * scale / 2)}px)`;
+    pen.setTransform(scale, 0, 0, scale, -left * scale, -top * scale);
+    pen.beginPath();
+    for ( const { points } of polygons ) {
+      for ( let i = 0; i < points.length; i += 2 ) i ? pen.lineTo(points[i], points[i + 1]) : pen.moveTo(points[i], points[i + 1]);
+      pen.closePath();
+    }
+    pen.fill("evenodd");
+    this.#edge.baseTexture.update();
+    this.shader.uniforms.edgeFrame = [left, top, 1 / side];
+  }
+
+  destroy() {
+    this.#destroyed = true;
+    if ( this.#taken ) give(...this.#taken);
+    this.#edge.destroy(true);
+  }
+}

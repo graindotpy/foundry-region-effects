@@ -1,0 +1,50 @@
+<div class="gsre-body">
+  {{#if preview}}<canvas class="gsre-preview" aria-hidden="true"></canvas>{{/if}}
+  <div class="form-group">
+    <label for="{{rootId}}-look">{{localize "GSRE.Window.Look"}}</label>
+    <div class="form-fields">
+      <select name="look" id="{{rootId}}-look">
+        {{#each choices}}<option value="{{value}}"{{#if selected}} selected{{/if}}>{{label}}</option>{{/each}}
+      </select>
+    </div>
+  </div>
+  {{#if suggestion}}
+  <button type="button" data-action="suggest" data-look="{{suggestion.id}}"><i class="fa-solid fa-wand-magic-sparkles" inert></i> {{suggestion.label}}</button>
+  {{/if}}
+  {{#if custom}}
+  <div class="form-group">
+    <label for="{{rootId}}-file">{{localize "GSRE.Window.File"}}</label>
+    <div class="form-fields">
+      <file-picker name="file" id="{{rootId}}-file" type="imagevideo" value="{{file}}"></file-picker>
+      <button type="button" class="icon fa-solid fa-database" data-action="browse" data-tooltip aria-label="{{localize "GSRE.Window.Browse"}}"></button>
+    </div>
+    <p class="hint">{{localize "GSRE.Window.FileHint"}}</p>
+  </div>
+  {{/if}}
+  {{#if editable}}
+  <div class="form-group">
+    <label for="{{rootId}}-colour">{{localize "GSRE.Window.Colour"}}</label>
+    <div class="form-fields">
+      <color-picker name="colour" id="{{rootId}}-colour" value="{{colour}}" placeholder="{{ownColour}}"></color-picker>
+    </div>
+    <p class="hint">{{localize "GSRE.Window.ColourHint"}}</p>
+  </div>
+  {{#each sliders}}
+  <div class="form-group">
+    <label for="{{@root.rootId}}-{{name}}">{{localize label}}</label>
+    <div class="form-fields">
+      <range-picker name="{{name}}" id="{{@root.rootId}}-{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></range-picker>
+    </div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  {{/each}}
+  <div class="form-group">
+    <label for="{{rootId}}-above">{{localize "GSRE.Window.Above"}}</label>
+    <div class="form-fields"><input type="checkbox" name="above" id="{{rootId}}-above"{{#if above}} checked{{/if}}></div>
+    <p class="hint">{{localize "GSRE.Window.AboveHint"}}</p>
+  </div>
+  {{#if changed}}
+  <button type="button" data-action="reset"><i class="fa-solid fa-arrow-rotate-left" inert></i> {{localize "GSRE.Window.Reset"}}</button>
+  {{/if}}
+  {{/if}}
+</div>
