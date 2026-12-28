@@ -7,6 +7,8 @@
   "GSRE.Window.None": "None",
   "GSRE.Window.Follow": "Same as the ability",
   "GSRE.Window.Suggest": "Use the suggested look: {look}",
+  "GSRE.Window.Walls": "Goes through walls",
+  "GSRE.Window.WallsHint": "The area keeps its whole shape instead of stopping at walls. This works with or without a look.",
   "GSRE.Window.File": "Animation or picture",
   "GSRE.Window.FileHint": "A video or picture, repeated or stretched to fill the area. The button beside it shows every animation JB2A has.",
   "GSRE.Window.Browse": "Browse animations",

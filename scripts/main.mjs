@@ -6,10 +6,10 @@ import { MOD } from "./looks.mjs";
 import { hasArea } from "./abilities.mjs";
 import { api } from "./api.mjs";
 import { drawRegion, refreshAll, refreshRegion, refreshSight, removeAll, removeRegion } from "./effects.mjs";
-import { copyLook } from "./saved.mjs";
+import { copySettings, syncWalls } from "./saved.mjs";
 import { LookWindow, canSetLook } from "./window.mjs";
 
-/** The flag that says a look changed. */
+/** Whether what this module saves changed. */
 const changed = changes => foundry.utils.hasProperty(changes, `flags.${MOD}`);
 
 Hooks.once("init", () => {
@@ -32,7 +32,7 @@ Hooks.once("sequencer.ready", () => setTimeout(refreshAll));
 
 /* ---- Areas on the map ---- */
 
-Hooks.on("preCreateRegion", copyLook);
+Hooks.on("preCreateRegion", copySettings);
 Hooks.on("drawRegion", drawRegion);
 Hooks.on("refreshRegion", (region, flags) => refreshRegion(region, { moved: !!flags.refreshGeometry }));
 Hooks.on("destroyRegion", removeRegion);
@@ -43,11 +43,11 @@ Hooks.on("sightRefresh", refreshSight);
 
 Hooks.on("updateRegion", (region, changes) => {
   if ( region.object && changed(changes) ) refreshRegion(region.object);
-  if ( changed(changes) || "name" in changes ) LookWindow.find(region)?.render();
+  if ( changed(changes) || "name" in changes || "restriction" in changes ) LookWindow.find(region)?.render();
 });
 Hooks.on("updateItem", (item, changes) => {
   // Tokens take over a change to their creature's ability a moment later.
-  if ( changed(changes) ) setTimeout(refreshAll);
+  if ( changed(changes) ) setTimeout(() => { refreshAll(); syncWalls(); });
   if ( changed(changes) || "name" in changes ) LookWindow.find(item)?.render();
 });
 for ( const hook of ["deleteItem", "deleteRegion"] ) Hooks.on(hook, doc => LookWindow.find(doc)?.close());

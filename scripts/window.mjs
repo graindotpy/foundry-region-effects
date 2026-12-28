@@ -2,7 +2,7 @@
 import { LOOKS, MOD, fullLook, isLook, readLook, trimLook } from "./looks.mjs";
 import { areasOf, suggestFor } from "./abilities.mjs";
 import { LookPreview } from "./preview.mjs";
-import { followChange, lookChange, lookOwner, savedLook } from "./saved.mjs";
+import { followChange, ignoresWalls, lookOwner, savedLook, settingsChange } from "./saved.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
@@ -91,6 +91,7 @@ export class LookWindow extends HandlebarsApplicationMixin(ApplicationV2) {
     return {
       ...await super._prepareContext(options), rootId: this.id, choices, editable: !!data && !follows, custom: !follows && data?.look === "custom", file: data?.file ?? "",
       colour: data?.colour ?? "", ownColour: isLook(data?.look) ? LOOKS[data.look].colour : "", above: !!full?.above,
+      ignoreWalls: ignoresWalls(this.doc),
       sliders: sliders(SLIDERS), borderSliders: sliders(full?.borderWidth ? { borderWidth, borderOpacity } : { borderWidth }),
       border: !!full?.borderWidth, borderColour: data?.borderColour ?? "", ownBorderColour: full?.colour ?? "",
       suggestion: suggestion && { id: suggestion, label: game.i18n.format("GSRE.Window.Suggest", { look: localize(`GSRE.Look.${suggestion}`) }) },
@@ -121,17 +122,18 @@ export class LookWindow extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The window saves as soon as something changes, so areas that are already on the map show it. */
   static async #save(event, form, { object }) {
-    if ( object.look === FOLLOW ) return void await this.doc.update(followChange(this.doc));
+    const { ignoreWalls } = object;
+    if ( object.look === FOLLOW ) return void await this.doc.update(followChange(this.doc, { ignoreWalls }));
     const before = readLook(this.#saved.look).data;
     // Another look starts with its own colour and strength, not the ones chosen for the last.
     const wanted = event.target?.name === "look" || object.look !== before?.look ? { look: object.look } : { file: before.file, ...object };
-    await this.#write(wanted);
+    await this.#write(wanted, ignoreWalls);
   }
 
-  async #write(wanted) {
+  async #write(wanted, ignoreWalls) {
     // A custom look is saved before it has a file, so that the window can ask for one.
     const { data } = readLook(wanted);
-    await this.doc.update(lookChange(this.doc, trimLook(data)));
+    await this.doc.update(settingsChange(this.doc, { data: trimLook(data), ignoreWalls }));
   }
 
   static #suggest(_event, target) {

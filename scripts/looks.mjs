@@ -96,7 +96,7 @@ export function readLook(input) {
   const given = typeof input === "string" ? { look: input } : input;
   if ( typeof given !== "object" || Array.isArray(given) ) return { data: null, problems: ["a look is a name or an object"] };
   const problems = [];
-  const { look, color, borderColor, copied: _copied, ...rest } = given;
+  const { look, color, borderColor, copied: _copied, ignoreWalls: _ignoreWalls, ...rest } = given;
   if ( look === "none" ) return { data: null, problems: [] };
   const id = look || (given.file ? "custom" : "");
   if ( !id ) return { data: null, problems: ["no look was named"] };
@@ -114,6 +114,20 @@ export function readLook(input) {
   }
   if ( (data.borderColour || data.borderOpacity) && !("borderWidth" in data) ) problems.push("a border needs a borderWidth");
   return { data, problems };
+}
+
+/**
+ * Check what someone wants to save for an ability or area: a look as for `readLook`, and with it or alone `ignoreWalls`,
+ * whether its area goes through walls.
+ * @returns {{data: object|null|undefined, ignoreWalls: boolean|undefined, problems: string[]}}
+ *          Undefined for what wasn't mentioned, and so stays as it is.
+ */
+export function readSettings(input) {
+  if ( !input || typeof input !== "object" || Array.isArray(input) || !("ignoreWalls" in input) ) return { ...readLook(input), ignoreWalls: undefined };
+  const { ignoreWalls, ...look } = input;
+  const read = Object.keys(look).length ? readLook(look) : { data: undefined, problems: [] };
+  if ( typeof ignoreWalls === "boolean" ) return { ...read, ignoreWalls };
+  return { ...read, ignoreWalls: undefined, problems: [...read.problems, "ignoreWalls is true or false"] };
 }
 
 /** Everything needed to draw a saved look, or null if there is nothing to draw. Bad settings fall back to the look's own. */

@@ -1,4 +1,7 @@
-/** Where looks are kept: on the ability, copied to each area placed from it, or on an area of its own. */
+/**
+ * Where looks are kept: on the ability, copied to each area placed from it, or on an area of its own. The same goes for
+ * whether an area ignores walls.
+ */
 import { MOD, readLook } from "./looks.mjs";
 
 /** The ability an area was placed from, if it still exists and is at hand (one in a compendium may not be). */
@@ -37,13 +40,32 @@ export function lookOwner(doc) {
   return original?.isOwner ? original : doc;
 }
 
+/** The part of the flag that says an area goes through walls. It isn't part of the look: it stays when that changes. */
+const wallsFlag = ignore => ignore ? { ignoreWalls: true } : {};
+
+/** Whether the areas of an ability go through walls, or whether this area does. */
+export function ignoresWalls(doc) {
+  return doc instanceof RegionDocument ? !doc.restriction.enabled : !!doc.flags[MOD]?.ignoreWalls;
+}
+
 /**
- * The change that saves a look on an ability or an area: whole, so no old setting lingers. Null takes it off. An area
- * placed from an ability has to say that it has none, or it would go on showing the ability's.
+ * The change that saves a look, and whether walls are ignored, on an ability or an area. The flag is written whole, so
+ * no old setting lingers.
+ * @param {Item|RegionDocument} doc
+ * @param {object} settings
+ * @param {object|null} [settings.data]         The look, null to take it off, or nothing to keep it. An area placed from
+ *                                              an ability has to say that it has none, or it would show the ability's.
+ * @param {boolean} [settings.ignoreWalls]      Nothing to keep it. For an area this is Foundry's own setting of it.
  */
-export function lookChange(doc, data) {
-  const none = doc instanceof RegionDocument && doc.flags.dnd5e?.item ? { look: "none" } : {};
-  return { flags: { [MOD]: _replace(data ?? none) } };
+export function settingsChange(doc, { data, ignoreWalls }) {
+  const isArea = doc instanceof RegionDocument;
+  const { ignoreWalls: saved, ...look } = doc.flags[MOD] ?? {};
+  const none = isArea && doc.flags.dnd5e?.item ? { look: "none" } : {};
+  // On an area the flag is what it took over from its ability.
+  const walls = wallsFlag(isArea ? saved : ignoreWalls ?? saved);
+  const change = { flags: { [MOD]: _replace({ ...(data === undefined ? look : data ?? none), ...walls }) } };
+  if ( isArea && ignoreWalls !== undefined ) change.restriction = { enabled: !ignoreWalls };
+  return change;
 }
 
 /** What an area placed from this ability carries: a copy of its look. */
@@ -53,13 +75,44 @@ function copyOf(item) {
 }
 
 /** The change that makes an area show its ability's look again. */
-export function followChange(region) {
-  return { flags: { [MOD]: _replace(copyOf(sourceItem(region)) ?? {}) } };
+export function followChange(region, { ignoreWalls } = {}) {
+  return settingsChange(region, { data: copyOf(sourceItem(region)) ?? {}, ignoreWalls });
 }
 
-/** Copy an ability's look to an area that is about to be placed from it. */
-export function copyLook(region) {
-  if ( region.flags[MOD]?.look ) return;
-  const copy = copyOf(sourceItem(region));
-  if ( copy ) region.updateSource({ flags: { [MOD]: copy } });
+/**
+ * Give an area that is about to be placed what its ability says: its look, and whether it goes through walls. dnd5e lets
+ * walls stop every area it places.
+ */
+export function copySettings(region) {
+  const item = sourceItem(region);
+  if ( !item ) return;
+  const own = region.flags[MOD];
+  const flags = own?.look ? {} : copyOf(item) ?? {};
+  const free = ignoresWalls(item) && !own?.ignoreWalls;
+  if ( free ) Object.assign(flags, wallsFlag(true));
+  if ( !foundry.utils.isEmpty(flags) ) region.updateSource({ flags: { [MOD]: flags }, ...(free ? { restriction: { enabled: false } } : {}) });
+}
+
+/**
+ * Areas that are already out follow a change to whether their ability ignores walls. Each remembers what it took over, so
+ * one whose walls were set by hand is left alone until the ability itself changes. One GM's screen does this for all, one
+ * change after the other.
+ */
+export function syncWalls() {
+  if ( game.user === game.users.activeGM ) syncing = syncing.then(syncAll).catch(error => console.error(`${MOD} |`, error));
+}
+
+let syncing = Promise.resolve();
+
+async function syncAll() {
+  for ( const scene of game.scenes ) {
+    const updates = [];
+    for ( const region of scene.regions ) {
+      const item = sourceItem(region);
+      if ( !item || ignoresWalls(item) === !!region.flags[MOD]?.ignoreWalls ) continue;
+      const { ignoreWalls: _old, ...look } = region.flags[MOD] ?? {};
+      updates.push({ _id: region.id, restriction: { enabled: !ignoresWalls(item) }, flags: { [MOD]: _replace({ ...look, ...wallsFlag(ignoresWalls(item)) }) } });
+    }
+    if ( updates.length ) await scene.updateEmbeddedDocuments("Region", updates);
+  }
 }

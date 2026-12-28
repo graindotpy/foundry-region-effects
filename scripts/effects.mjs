@@ -4,7 +4,7 @@ import { SHAPE_STRENGTH, heightFor, seenBy } from "./rules.mjs";
 import { findFile } from "./art.mjs";
 import { LookPainter } from "./painter.mjs";
 import { lookShader } from "./shader.mjs";
-import { savedLook } from "./saved.mjs";
+import { ignoresWalls, savedLook } from "./saved.mjs";
 
 /** The drawn looks, by the Region object on the canvas. */
 const drawn = new Map();
@@ -133,7 +133,7 @@ export function describeAreas() {
     else if ( painter.look.art && !findFile(painter.look.art) ) why = `only its colour: ${painter.look.art} isn't in Sequencer's database`;
     else if ( painter.look.art && !painter.hasArt ) why = "only its colour: the animation hasn't loaded";
     return {
-      name: region.document.name, uuid: region.document.uuid, look: saved?.look ?? null, drawn: !!mesh?.visible, why,
+      name: region.document.name, uuid: region.document.uuid, look: saved?.look ?? null, ignoreWalls: ignoresWalls(region.document), drawn: !!mesh?.visible, why,
       file: painter?.file ?? null, elevation: mesh?.elevation ?? null, opacity: mesh ? mesh.alpha * painter.look.opacity : null
     };
   });
