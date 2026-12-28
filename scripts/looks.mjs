@@ -35,9 +35,9 @@ export const LOOKS = {
   arcane: { colour: "#6f8cff", opacity: 0.65, art: "jb2a.energy_field.01.blue", fill: "cover", recolour: 1, artAlpha: 0.9, haze: 0.6, hazeFloor: 0.45, pad: 1.05, core: 0.35, tile: 6, edge: 0.4 },
   storm: { colour: "#46587e", opacity: 0.85, art: "jb2a.static_electricity.01.blue", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.65, hazeFloor: 0.4, lightning: 1, core: 0.45, tile: 3, edge: 0.6 },
   wind: { colour: "#c9d6db", opacity: 0.55, art: "jb2a.whirlwind.bluegrey", fill: "cover", recolour: 0, artAlpha: 0.9, haze: 0.15, pad: 1.1, core: 0.3, tile: 6, edge: 0.5 },
-  slime: { colour: "#76b52a", opacity: 0.75, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.2, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
-  blood: { colour: "#7d0d12", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.2, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
-  oil: { colour: "#1d1a18", opacity: 0.85, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.7], artAlpha: 1, haze: 0, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
+  slime: { colour: "#76b52a", opacity: 0.75, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.95, hazeFloor: 0.9, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
+  blood: { colour: "#7d0d12", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.95, hazeFloor: 0.9, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
+  oil: { colour: "#1d1a18", opacity: 0.85, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.7], artAlpha: 1, haze: 0.95, hazeFloor: 0.9, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
   web: { colour: "#e8e8ea", opacity: 0.85, art: "jb2a.web.01", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.08, pad: 1.05, core: 0.45, tile: 4, edge: 0.3 },
   vines: { colour: "#4f7a2c", opacity: 0.95, art: "jb2a.entangle.green", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.12, core: 0.48, tile: 4, edge: 0.2 }
 };

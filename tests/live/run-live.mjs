@@ -372,7 +372,7 @@ try {
   phase = "settings";
   const shapeAlpha = () => page.evaluate(() => canvas.regions._highlights.children[0]?.alpha);
   const alphas = { default: await shapeAlpha() };
-  for ( const value of ["full", "hidden", "faint"] ) { await page.evaluate(({ MOD, value }) => game.settings.set(MOD, "shape", value), { MOD, value }); await settle(300); alphas[value] = await shapeAlpha(); if ( value !== "faint" ) await shot(`6-squares-${value}`); }
+  for ( const value of ["full", "faint", "hidden"] ) { await page.evaluate(({ MOD, value }) => game.settings.set(MOD, "shape", value), { MOD, value }); await settle(300); alphas[value] = await shapeAlpha(); if ( value !== "faint" ) await shot(`6-squares-${value}`); }
   await page.evaluate(() => canvas.regions.activate()); await settle(500);
   alphas.working = await shapeAlpha();
   await page.evaluate(() => canvas.tokens.activate()); await settle(500);

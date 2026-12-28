@@ -86,3 +86,7 @@ test("the name counts before the damage, and the damage before the description",
   assert.equal(suggestLook({ name: "Breath", damage: ["fire"], text: "a stench" }), "fire");
   assert.equal(suggestLook({ name: "Aura", text: "The stench is awful." }), "miasma");
 });
+
+test("wet looks have a solid base, because the grease art opens a hole now and then", () => {
+  for ( const [key, look] of Object.entries(LOOKS) ) if ( look.gloss ) assert.ok(look.haze * look.hazeFloor > 0.8, key);
+});
