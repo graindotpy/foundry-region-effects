@@ -546,9 +546,16 @@ try {
     const before = count();
     let draws = 0;
     const hook = Hooks.on("drawRegion", region => { if ( region.document.name === "RE Early" ) draws++; });
-    const drawing = canvas.draw();
-    const [region] = await canvas.scene.createEmbeddedDocuments("Region", [{ name: "RE Early", shapes: [{ type: "circle", x: 500, y: 500, radius: 200 }], flags: { [MOD]: { look: "fog" } } }]);
-    await drawing;
+    // The area has to arrive before its layer is drawn, so that layer waits for it.
+    let region;
+    const group = canvas.interface, draw = group.draw;
+    group.draw = async function(...args) {
+      delete group.draw;
+      [region] = await canvas.scene.createEmbeddedDocuments("Region", [{ name: "RE Early", shapes: [{ type: "circle", x: 500, y: 500, radius: 200 }], flags: { [MOD]: { look: "fog" } } }]);
+      await new Promise(r => setTimeout(r, 100));
+      return draw.apply(this, args);
+    };
+    await canvas.draw();
     await new Promise(r => setTimeout(r, 800));
     Hooks.off("drawRegion", hook);
     const during = count();
@@ -556,7 +563,7 @@ try {
     await new Promise(r => setTimeout(r, 500));
     return { draws, before, during, after: count() };
   }, MOD);
-  check("an area made while the scene loads is drawn once and goes when it's deleted", early.during === early.before + 1 && early.after === early.before, j(early));
+  check("an area Foundry draws twice while the scene loads has one look, which goes with it", early.draws === 2 && early.during === early.before + 1 && early.after === early.before, j(early));
 
   phase = "clean up";
   await removeFixtures();
