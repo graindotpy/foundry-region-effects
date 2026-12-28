@@ -377,7 +377,7 @@ try {
   alphas.working = await shapeAlpha();
   await page.evaluate(() => canvas.tokens.activate()); await settle(500);
   alphas.after = await shapeAlpha();
-  check("Foundry's squares follow the setting, and are whole in the Regions tools", alphas.default === 0 && alphas.full === 0.5 && alphas.hidden === 0 && alphas.faint > 0 && alphas.faint < 0.25 && alphas.working === 0.5 && alphas.after === alphas.faint, j(alphas));
+  check("Foundry's squares follow the setting, and are whole in the Regions tools", alphas.default === 0 && alphas.full === 0.5 && alphas.hidden === 0 && alphas.faint > 0 && alphas.faint < 0.25 && alphas.working === 0.5 && alphas.after === alphas.hidden, j(alphas));
   await page.evaluate(MOD => game.settings.set(MOD, "show", false), MOD); await settle(500);
   check("switched off, nothing is drawn and Foundry's squares are back", await meshes() === 0 && await shapeAlpha() === 0.5 && await videos() === 0 && /switched off/.test((await areas())[0].why));
   await page.evaluate(MOD => game.settings.set(MOD, "show", true), MOD); await loaded();
