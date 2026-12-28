@@ -49,6 +49,10 @@ export class LookPainter {
     uniforms.colour = [...new PIXI.Color(look.colour).toRgbArray()].slice(0, 3);
     uniforms.core = look.core;
     uniforms.recolour = look.recolour;
+    uniforms.levels = look.levels ?? [0, 1];
+    uniforms.hazeFloor = look.hazeFloor ?? 0.25;
+    uniforms.gloss = look.gloss ?? 0;
+    uniforms.lightning = look.lightning ?? 0;
     uniforms.opacity = look.opacity;
     this.#useArt(findFile(look.art), look.speed);
   }
@@ -78,7 +82,8 @@ export class LookPainter {
   /**
    * Fit the look to an area.
    * @param {object} area
-   * @param {{type: string, x: number, y: number, width: number, height: number}[]} area.shapes  Its whole shapes.
+   * @param {{type: string, x: number, y: number, width: number, height: number, narrow?: number}[]} area.shapes
+   *        Its whole shapes, with how wide a line is.
    * @param {{points: number[]}[]} area.polygons   What walls leave of them.
    * @param {{x: number, y: number, width: number, height: number}} area.bounds  The bounds of those polygons.
    * @param {number} area.square                   The size of a grid square.
@@ -89,10 +94,10 @@ export class LookPainter {
     const { shader: { uniforms }, look } = this;
     uniforms.middle = [place.x, place.y];
     uniforms.artHalf = place.half * look.pad * look.size;
-    uniforms.tileSize = look.tile * square * look.size;
+    uniforms.tileSize = Math.min(look.tile * square, 3 * place.narrow) * look.size;
     uniforms.hazeSize = 1.6 * square * look.size;
     uniforms.fill = FILL[fillFor(look.fill, place.cover)];
-    this.#drawEdge(polygons, bounds, look.edge * square);
+    this.#drawEdge(polygons, bounds, look.edge * place.edge * square);
   }
 
   #drawEdge(polygons, bounds, width) {

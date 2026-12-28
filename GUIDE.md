@@ -34,7 +34,7 @@ From then on, use the ability as you always do. When you place its area, the loo
 | Miasma | Stench, poison, disease |
 | Fog, Smoke, Chill | Clouds, ash, cold air |
 | Darkness, Dread | Magical darkness, fear and shadow |
-| Ice storm, Lightning, Whirlwind | Blizzards, storms, strong wind |
+| Ice, Lightning, Whirlwind | Frozen ground, storms, strong wind |
 | Burning ground, Death and decay, Blighted ground | Ground that hurts whoever stands on it |
 | Holy light, Arcane energy | Blessings, wards and magic circles |
 | Webs, Vines, Oil, Slime, Blood | Ground that is hard to cross |
@@ -62,6 +62,7 @@ To give a single area its own look, open that area's settings from the Regions t
 - A look on an area that is hidden from players is hidden too. You see it at half strength.
 - A look around a creature shows to a player only while they can see the creature, so it doesn't give away one that is out of sight or invisible.
 - If you also gave the ability an area animation in Automated Animations, both will play. Turn one of them off.
+- After you load Foundry, the animations stand still until you click once anywhere. Browsers insist on that.
 - The animations come from JB2A, free or Patreon. Without it, a look is only a drifting colour.
 
 ## Settings
@@ -69,4 +70,4 @@ To give a single area its own look, open that area's settings from the Regions t
 | Setting | Who | Default | What it does |
 | --- | --- | --- | --- |
 | Show area looks | Each person | On | Turn it off on a slow computer. Areas then look the way Foundry draws them. |
-| Foundry's coloured squares under a look | Each person | Faint | How much of Foundry's own colouring stays visible under a look: as Foundry draws it, faint or hidden. It is always at full strength while you work with the Regions tools. |
+| Foundry's coloured squares under a look | Each person | Hidden | How much of Foundry's own colouring stays visible under a look: as Foundry draws it, faint or hidden. Choose Faint if you want to see exactly which squares the area covers. It is always at full strength while you work with the Regions tools. |

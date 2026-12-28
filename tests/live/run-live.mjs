@@ -181,8 +181,6 @@ try {
   console.log("versions", j(info));
   check("module active with API", info.active === true && info.api === "applySuggestions,areas,audit,fills,looks,open,set,setMany,suggest", info.api);
   check("title has the [Grainserver] prefix", info.title === "[Grainserver] Region Effects", info.title);
-  const art = await page.evaluate(MOD => Object.entries(game.modules.get(MOD).api.looks()).filter(([, l]) => !Sequencer.Database.entryExists(l.art)).map(([id, l]) => `${id}: ${l.art}`), MOD);
-  check("JB2A has the art of every look", !art.length, art.join());
 
   phase = "fixtures";
   await removeFixtures();
@@ -216,6 +214,11 @@ try {
   await page.evaluate(() => { ui.sidebar.collapse?.(); canvas.tokens.activate(); });
   await pan(1300, 1000, 0.8);
   await settle(1500);
+
+  // Sequencer only opens its database once a scene has been drawn.
+  await page.waitForFunction(() => Sequencer.Database.entryExists("jb2a.fog_cloud.01.white"), null, { timeout: 60000 });
+  const art = await page.evaluate(MOD => Object.entries(game.modules.get(MOD).api.looks()).filter(([, l]) => !Sequencer.Database.entryExists(l.art)).map(([id, l]) => `${id}: ${l.art}`), MOD);
+  check("JB2A has the art of every look", !art.length, art.join());
 
   phase = "listing";
   const actorUuid = await page.evaluate(() => game.actors.getName("RE Abomination").uuid);
@@ -368,13 +371,13 @@ try {
 
   phase = "settings";
   const shapeAlpha = () => page.evaluate(() => canvas.regions._highlights.children[0]?.alpha);
-  const alphas = {};
+  const alphas = { default: await shapeAlpha() };
   for ( const value of ["full", "hidden", "faint"] ) { await page.evaluate(({ MOD, value }) => game.settings.set(MOD, "shape", value), { MOD, value }); await settle(300); alphas[value] = await shapeAlpha(); if ( value !== "faint" ) await shot(`6-squares-${value}`); }
   await page.evaluate(() => canvas.regions.activate()); await settle(500);
   alphas.working = await shapeAlpha();
   await page.evaluate(() => canvas.tokens.activate()); await settle(500);
   alphas.after = await shapeAlpha();
-  check("Foundry's squares follow the setting, and are whole in the Regions tools", alphas.full === 0.5 && alphas.hidden === 0 && alphas.faint > 0 && alphas.faint < 0.25 && alphas.working === 0.5 && alphas.after === alphas.faint, j(alphas));
+  check("Foundry's squares follow the setting, and are whole in the Regions tools", alphas.default === 0 && alphas.full === 0.5 && alphas.hidden === 0 && alphas.faint > 0 && alphas.faint < 0.25 && alphas.working === 0.5 && alphas.after === alphas.faint, j(alphas));
   await page.evaluate(MOD => game.settings.set(MOD, "show", false), MOD); await settle(500);
   check("switched off, nothing is drawn and Foundry's squares are back", await meshes() === 0 && await shapeAlpha() === 0.5 && await videos() === 0 && /switched off/.test((await areas())[0].why));
   await page.evaluate(MOD => game.settings.set(MOD, "show", true), MOD); await loaded();
@@ -448,7 +451,9 @@ try {
   await pan(1490, 760, 0.52); await loaded(); await settle(1500);
   const every = await areas();
   check("every look is drawn with its art", every.length === 19 && every.every(a => a.drawn && a.file), j(every.filter(a => !a.drawn || !a.file)));
+  await page.mouse.click(800, 985); await settle(1500); // videos wait for the first click
   await shot("9-all-looks-round");
+  await settle(600); await shot("9b-all-looks-round-later");
   const rate = await page.evaluate(() => new Promise(done => { let n = 0; const start = performance.now(); const tick = () => { n++; performance.now() - start < 3000 ? requestAnimationFrame(tick) : done(Math.round(n / 3)); }; requestAnimationFrame(tick); }));
   check("nineteen at once still run smoothly", rate >= 30, `${rate} frames a second, ${await videos()} videos`);
   await page.evaluate(async MOD => {

@@ -8,9 +8,11 @@ const ROUND = new Set(["circle", "ring", "emanation"]);
 
 /**
  * Where a look's art goes, from the whole shapes of an area: walls cut the art off, they don't shrink or move it.
- * @param {{type: string, x: number, y: number, width: number, height: number}[]} shapes  Each shape's bounds.
- * @returns {{x: number, y: number, half: number, cover: boolean}|null}  The middle, how far from it the art has to
- *          reach, and whether a single picture suits the area.
+ * @param {{type: string, x: number, y: number, width: number, height: number, narrow?: number}[]} shapes
+ *        Each shape's bounds, and for a line how wide it is, which its bounds don't say once it is turned.
+ * @returns {{x: number, y: number, half: number, cover: boolean, narrow: number, edge: number}|null}
+ *          The middle, how far from it the art has to reach, whether a single picture suits the area, how wide its
+ *          narrowest shape is, and how much of the look's soft edge it can take.
  */
 export function placeArt(shapes) {
   const real = shapes.filter(shape => shape.width > 0 && shape.height > 0);
@@ -21,7 +23,10 @@ export function placeArt(shapes) {
   const reach = real.length === 1 ? REACH[real[0].type] : undefined;
   const half = reach ? reach * Math.max(width, height) / 2 : Math.hypot(width, height) / 2;
   const cover = real.length === 1 && (ROUND.has(real[0].type) || Math.max(width, height) / Math.min(width, height) < 1.3);
-  return { x: (left + right) / 2, y: (top + bottom) / 2, half, cover };
+  const narrow = Math.min(...real.map(shape => shape.narrow ?? Math.min(shape.width, shape.height)));
+  // A soft edge eats the point of a cone and most of a line.
+  const edge = real.every(shape => ROUND.has(shape.type)) ? 1 : 0.5;
+  return { x: (left + right) / 2, y: (top + bottom) / 2, half, cover, narrow, edge };
 }
 
 /** Whether a look is drawn as one picture, repeated, or drifting. */

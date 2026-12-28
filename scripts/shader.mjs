@@ -38,9 +38,13 @@ export function lookShader() {
       uniform int fill;
       uniform float artAlpha;
       uniform float recolour;
+      uniform vec2 levels;      // the art's darkest and lightest, stretched to the whole range before recolouring
       uniform vec3 colour;
       uniform float haze;
+      uniform float hazeFloor;  // how much of the haze is left where it is thinnest
       uniform float hazeSize;
+      uniform float gloss;      // how much it shines like something wet
+      uniform float lightning;
       uniform float opacity;
       uniform float time;
       uniform float appear;
@@ -52,17 +56,22 @@ export function lookShader() {
       }
       float noise(vec2 p) {
         vec2 i = floor(p), f = fract(p);
-        f = f * f * (3.0 - 2.0 * f);
+        f = f * f * f * (f * (f * 6.0 - 15.0) + 10.0);
         return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), f.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), f.x), f.y);
       }
       float fbm(vec2 p) {
         float sum = 0.0, weight = 0.5;
-        for ( int i = 0; i < 4; i++ ) {
+        for ( int i = 0; i < 5; i++ ) {
           sum += weight * noise(p);
           p = mat2(1.6, 1.2, -1.2, 1.6) * p + 7.3;
           weight *= 0.5;
         }
-        return sum / 0.9375;
+        return sum / 0.96875;
+      }
+
+      // The slow swell of something thick and wet.
+      float swell(vec2 p) {
+        return noise(p) + 0.35 * noise(p * 2.3 + 4.1);
       }
 
       // The middle of the picture, repeated with every other copy mirrored so that no seams show.
@@ -71,14 +80,26 @@ export function lookShader() {
         return texture2D(art, 0.5 + t * core);
       }
 
+      // Lightning: thin winding lines that light up in one part of the area at a time, about twice a second.
+      float arcs(vec2 q) {
+        float sum = 0.0;
+        for ( int i = 0; i < 2; i++ ) {
+          float turn = time * 1.7 + float(i) * 0.5, now = 13.7 * mod(floor(turn), 97.0) + 41.0 * float(i), part = fract(turn);
+          float line = abs(fbm(q * 1.6 + now) - 0.5);
+          float where = smoothstep(0.5, 0.68, noise(q * 1.1 - now));
+          sum += where * (0.006 / (line + 0.004) + 0.3 * smoothstep(0.12, 0.0, line)) * smoothstep(0.0, 0.1, part) * smoothstep(1.0, 0.3, part);
+        }
+        return min(sum, 1.6);
+      }
+
       void main() {
         vec2 p = vPos - middle;
 
         // Drifting colour: noise bent by slower noise, so it curls like smoke.
         vec2 q = p / hazeSize;
         vec2 bend = vec2(fbm(q + vec2(0.0, time * 0.07)), fbm(q + vec2(5.2, 1.3 - time * 0.06)));
-        float cloud = fbm(q + 1.8 * bend + vec2(time * 0.05, -time * 0.03));
-        float wisps = smoothstep(0.28, 0.78, cloud);
+        float cloud = fbm(q * 1.3 + 1.1 * bend + vec2(time * 0.05, -time * 0.03));
+        float wisps = smoothstep(0.3, 0.72, cloud);
 
         vec4 a = vec4(0.0);
         if ( artAlpha > 0.0 ) {
@@ -90,19 +111,35 @@ export function lookShader() {
           else {
             vec4 one = repeated(2.0 * p / tileSize + vec2(time * 0.05, time * 0.02));
             vec4 two = repeated(mat2(0.8, 0.6, -0.6, 0.8) * p * 1.3 / tileSize - vec2(time * 0.03, time * 0.045));
-            a = mix(one, two, 0.5) * mix(0.35, 1.0, wisps);
+            a = mix(one, two, smoothstep(0.3, 0.7, noise(q * 1.5 - time * 0.04))) * mix(0.35, 1.0, wisps);
           }
           if ( recolour > 0.0 && a.a > 0.0 ) {
             float light = dot(a.rgb / a.a, vec3(0.299, 0.587, 0.114));
-            vec3 painted = light < 0.5 ? colour * (0.3 + 1.4 * light) : mix(colour, vec3(1.0), (light - 0.5) * 0.7);
+            light = clamp((light - levels.x) / (levels.y - levels.x), 0.0, 1.0);
+            vec3 painted = mix(colour * (0.45 + 0.75 * light), vec3(1.0), 0.45 * light * light * light);
             a.rgb = mix(a.rgb, painted * a.a, recolour);
           }
           a *= artAlpha;
         }
 
-        float h = haze * mix(0.25, 1.0, wisps);
+        float h = haze * mix(hazeFloor, 1.0, wisps);
         vec3 hazeColour = colour * mix(0.7, 1.1, cloud);
         vec4 result = a + vec4(hazeColour * h, h) * (1.0 - a.a);
+
+        if ( gloss > 0.0 ) {
+          vec2 w = q * 2.4 + 1.6 * bend;
+          float here = swell(w);
+          vec2 slope = vec2(swell(w + vec2(0.05, 0.0)) - here, swell(w + vec2(0.0, 0.05)) - here) / 0.05;
+          vec3 normal = normalize(vec3(-slope, 1.6));
+          float shade = dot(normal, normalize(vec3(-0.5, -0.6, 1.0)));
+          float shine = pow(max(dot(normal, normalize(vec3(-0.45, -0.55, 1.4))), 0.0), 60.0);
+          result.rgb = result.rgb * mix(1.0, 0.35 + 0.8 * shade, gloss) + vec3(0.4 * shine * gloss * result.a);
+        }
+        if ( lightning > 0.0 ) {
+          float glow = lightning * arcs(q);
+          result += vec4(mix(vec3(0.35, 0.6, 1.0), vec3(1.0), smoothstep(0.5, 1.2, glow)) * glow, glow) * (1.0 - 0.5 * result.a);
+          result = min(result, vec4(1.0));
+        }
 
         // Fade out towards the edge, never past it.
         float soft = smoothstep(0.5, 0.98, texture2D(edge, (vPos - edgeFrame.xy) * edgeFrame.z).a);
@@ -112,7 +149,7 @@ export function lookShader() {
 
     static defaultUniforms = {
       tintAlpha: [1, 1, 1, 1], art: null, edge: null, edgeFrame: [0, 0, 1], middle: [0, 0], artHalf: 1, tileSize: 1, core: 0.35,
-      fill: 0, artAlpha: 0, recolour: 0, colour: [1, 1, 1], haze: 0, hazeSize: 1, opacity: 1, time: 0, appear: 1
+      fill: 0, artAlpha: 0, recolour: 0, levels: [0, 1], colour: [1, 1, 1], haze: 0, hazeFloor: 0.25, hazeSize: 1, gloss: 0, lightning: 0, opacity: 1, time: 0, appear: 1
     };
 
     /** When the look began to fade in, or null for one that is there at once. */

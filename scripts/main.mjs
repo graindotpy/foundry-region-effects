@@ -17,7 +17,7 @@ Hooks.once("init", () => {
     name: "GSRE.Settings.Show.Name", hint: "GSRE.Settings.Show.Hint", scope: "client", config: true, type: Boolean, default: true, onChange: refreshAll
   });
   game.settings.register(MOD, "shape", {
-    name: "GSRE.Settings.Shape.Name", hint: "GSRE.Settings.Shape.Hint", scope: "client", config: true, type: String, default: "faint",
+    name: "GSRE.Settings.Shape.Name", hint: "GSRE.Settings.Shape.Hint", scope: "client", config: true, type: String, default: "hidden",
     choices: { full: "GSRE.Settings.Shape.Full", faint: "GSRE.Settings.Shape.Faint", hidden: "GSRE.Settings.Shape.Hidden" }, onChange: refreshAll
   });
   game.modules.get(MOD).api = api;

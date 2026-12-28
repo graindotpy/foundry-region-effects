@@ -5,7 +5,7 @@ import { fillFor, heightFor, placeArt, seenBy } from "../scripts/rules.mjs";
 const VISIBILITY = { LAYER: 0, GAMEMASTER: 1, ALWAYS: 2, OBSERVER: 3, LAYER_UNLOCKED: 4 };
 
 test("a circle's art is centred and as large as the circle", () => {
-  assert.deepEqual(placeArt([{ type: "circle", x: 100, y: 200, width: 300, height: 300 }]), { x: 250, y: 350, half: 150, cover: true });
+  assert.deepEqual(placeArt([{ type: "circle", x: 100, y: 200, width: 300, height: 300 }]), { x: 250, y: 350, half: 150, cover: true, narrow: 300, edge: 1 });
 });
 
 test("a square's art reaches its corners", () => {
@@ -17,6 +17,11 @@ test("a square's art reaches its corners", () => {
 test("a line and several shapes at once get repeated art", () => {
   assert.equal(placeArt([{ type: "line", x: 0, y: 0, width: 600, height: 50 }]).cover, false);
   assert.equal(placeArt([{ type: "circle", x: 0, y: 0, width: 100, height: 100 }, { type: "circle", x: 500, y: 0, width: 100, height: 100 }]).cover, false);
+});
+
+test("a turned line knows how narrow it is, and keeps more of itself from the soft edge", () => {
+  const { narrow, edge } = placeArt([{ type: "line", x: 0, y: 0, width: 400, height: 400, narrow: 100 }]);
+  assert.deepEqual([narrow, edge], [100, 0.5]);
 });
 
 test("an area without size has nothing to draw", () => {

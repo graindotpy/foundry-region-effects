@@ -33,7 +33,7 @@ class RegionEffect {
     const { shapes, polygons, bounds } = this.region.animationState;
     const whole = shapes.filter(shape => !shape.hole).map(shape => {
       const { x, y, width, height } = shape.bounds;
-      return { type: shape.type, x, y, width, height };
+      return { type: shape.type, x, y, width, height, narrow: shape.type === "line" ? shape.width : undefined };
     });
     this.painter.fit({ shapes: whole, polygons, bounds, square: canvas.grid.size });
   }

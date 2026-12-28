@@ -15,27 +15,29 @@ export const FILLS = ["auto", "cover", "tile", "drift"];
 /**
  * Every look. `art` is a path in Sequencer's database that both JB2A packs have. `haze` is the strength of the drifting
  * colour under the art, which also stands in for the art when it can't be found. `recolour` paints the art in the look's
- * colour, so both packs look the same. `pad` is how much larger than the area the picture is drawn, because the art
- * doesn't reach its edges, and `core` is the part of it, from the middle out, that can be repeated.
+ * colour, so both packs look the same; `levels` are the art's darkest and lightest, so that its shading survives that.
+ * `hazeFloor` is how much haze is left where it is thinnest, `gloss` a wet shine and `lightning` winding arcs. `pad` is
+ * how much larger than the area the picture is drawn, because the art doesn't reach its edges, and `core` is the part of
+ * it, from the middle out, that can be repeated.
  */
 export const LOOKS = {
-  miasma: { colour: "#86a83c", opacity: 0.55, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.5, haze: 0.75, core: 0.3, tile: 5, edge: 0.9 },
-  fog: { colour: "#d9e2e6", opacity: 0.75, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.8, haze: 0.7, core: 0.3, tile: 6, edge: 0.8 },
-  chill: { colour: "#a9dcf5", opacity: 0.5, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.55, haze: 0.7, core: 0.3, tile: 5, edge: 0.9 },
-  smoke: { colour: "#4a4744", opacity: 0.75, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.8, haze: 0.8, core: 0.3, tile: 5, edge: 0.8 },
-  dread: { colour: "#5b2f86", opacity: 0.6, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, artAlpha: 0.55, haze: 0.8, core: 0.3, tile: 5, edge: 0.9 },
-  darkness: { colour: "#0b0a10", opacity: 0.9, art: "jb2a.darkness.black", fill: "drift", recolour: 0, artAlpha: 1, haze: 0.9, core: 0.3, tile: 5, edge: 0.5 },
+  miasma: { colour: "#74ad3a", opacity: 0.55, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, levels: [0.56, 0.79], artAlpha: 0.5, haze: 0.75, core: 0.3, tile: 5, edge: 0.9 },
+  fog: { colour: "#d9e2e6", opacity: 0.75, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, levels: [0.56, 0.79], artAlpha: 0.8, haze: 0.7, core: 0.3, tile: 6, edge: 0.8 },
+  chill: { colour: "#a9dcf5", opacity: 0.5, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, levels: [0.56, 0.79], artAlpha: 0.55, haze: 0.7, core: 0.3, tile: 5, edge: 0.9 },
+  smoke: { colour: "#4a4744", opacity: 0.75, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, levels: [0.56, 0.79], artAlpha: 0.8, haze: 0.8, core: 0.3, tile: 5, edge: 0.8 },
+  dread: { colour: "#5b2f86", opacity: 0.6, art: "jb2a.fog_cloud.01.white", fill: "drift", recolour: 1, levels: [0.56, 0.79], artAlpha: 0.55, haze: 0.8, core: 0.3, tile: 5, edge: 0.9 },
+  darkness: { colour: "#0b0a10", opacity: 0.9, art: "jb2a.darkness.black", fill: "drift", recolour: 0, artAlpha: 1, haze: 0.95, hazeFloor: 0.8, core: 0.3, tile: 5, edge: 0.5 },
   ice: { colour: "#9fd4f2", opacity: 0.6, art: "jb2a.sleet_storm.01.blue", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.2, pad: 1.05, core: 0.32, tile: 6, edge: 0.3 },
   fire: { colour: "#ff7a1a", opacity: 0.8, art: "jb2a.ground_cracks.orange.01", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.45, pad: 1.08, core: 0.28, tile: 5, edge: 0.4 },
-  decay: { colour: "#a3182b", opacity: 0.75, art: "jb2a.ground_cracks.orange.01", fill: "auto", recolour: 1, artAlpha: 0.9, haze: 0.6, pad: 1.08, core: 0.28, tile: 5, edge: 0.5 },
-  blight: { colour: "#7fd13b", opacity: 0.7, art: "jb2a.ground_cracks.orange.01", fill: "auto", recolour: 1, artAlpha: 0.8, haze: 0.5, pad: 1.08, core: 0.28, tile: 5, edge: 0.5 },
+  decay: { colour: "#a3182b", opacity: 0.75, art: "jb2a.ground_cracks.orange.02", fill: "auto", recolour: 1, levels: [0.35, 1], artAlpha: 0.9, haze: 0.7, hazeFloor: 0.5, pad: 1.12, core: 0.36, tile: 5, edge: 0.5 },
+  blight: { colour: "#6fae3a", opacity: 0.7, art: "jb2a.ground_cracks.orange.03", fill: "auto", recolour: 1, levels: [0.35, 1], artAlpha: 0.8, haze: 0.6, hazeFloor: 0.4, pad: 1.45, core: 0.28, tile: 4, edge: 0.5 },
   holy: { colour: "#ffd97a", opacity: 0.6, art: "jb2a.spirit_guardians.blueyellow.ring", fill: "cover", recolour: 0, artAlpha: 1, haze: 0.4, pad: 1.05, core: 0.35, tile: 6, edge: 0.6 },
-  arcane: { colour: "#6f8cff", opacity: 0.65, art: "jb2a.energy_field.01.blue", fill: "cover", recolour: 1, artAlpha: 0.9, haze: 0.45, pad: 1.05, core: 0.35, tile: 6, edge: 0.4 },
-  storm: { colour: "#4b5f86", opacity: 0.8, art: "jb2a.static_electricity.02.blue", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.6, pad: 1, core: 0.35, tile: 4, edge: 0.6 },
+  arcane: { colour: "#6f8cff", opacity: 0.65, art: "jb2a.energy_field.01.blue", fill: "cover", recolour: 1, artAlpha: 0.9, haze: 0.6, hazeFloor: 0.45, pad: 1.05, core: 0.35, tile: 6, edge: 0.4 },
+  storm: { colour: "#46587e", opacity: 0.85, art: "jb2a.static_electricity.01.blue", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.65, hazeFloor: 0.4, lightning: 1, core: 0.45, tile: 3, edge: 0.6 },
   wind: { colour: "#c9d6db", opacity: 0.55, art: "jb2a.whirlwind.bluegrey", fill: "cover", recolour: 0, artAlpha: 0.9, haze: 0.15, pad: 1.1, core: 0.3, tile: 6, edge: 0.5 },
-  slime: { colour: "#76b52a", opacity: 0.75, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, artAlpha: 1, haze: 0.2, core: 0.2, tile: 5, edge: 0.3 },
-  blood: { colour: "#7d0d12", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, artAlpha: 1, haze: 0.2, core: 0.2, tile: 5, edge: 0.3 },
-  oil: { colour: "#2b2520", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 0, artAlpha: 1, haze: 0, core: 0.2, tile: 5, edge: 0.3 },
+  slime: { colour: "#76b52a", opacity: 0.75, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.2, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
+  blood: { colour: "#7d0d12", opacity: 0.8, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.36], artAlpha: 1, haze: 0.2, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
+  oil: { colour: "#1d1a18", opacity: 0.85, art: "jb2a.grease.dark_brown.loop", fill: "tile", recolour: 1, levels: [0.08, 0.7], artAlpha: 1, haze: 0, gloss: 1, core: 0.2, tile: 5, edge: 0.3 },
   web: { colour: "#e8e8ea", opacity: 0.85, art: "jb2a.web.01", fill: "auto", recolour: 0, artAlpha: 1, haze: 0.08, pad: 1.05, core: 0.45, tile: 4, edge: 0.3 },
   vines: { colour: "#4f7a2c", opacity: 0.95, art: "jb2a.entangle.green", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.12, core: 0.48, tile: 4, edge: 0.2 }
 };
