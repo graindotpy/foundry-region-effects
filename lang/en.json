@@ -22,6 +22,13 @@
   "GSRE.Window.speedHint": "How fast everything moves. 1 is the look's own speed.",
   "GSRE.Window.Above": "Over creatures",
   "GSRE.Window.AboveHint": "Draws the look over the creatures in the area instead of under them.",
+  "GSRE.Window.Border": "Border",
+  "GSRE.Window.borderWidth": "Width",
+  "GSRE.Window.borderWidthHint": "In grid squares. 0 is no border.",
+  "GSRE.Window.borderOpacity": "Opacity",
+  "GSRE.Window.borderOpacityHint": "Separate from the opacity of the look, so a faint look can have a clear border.",
+  "GSRE.Window.borderColour": "Colour",
+  "GSRE.Window.borderColourHint": "Leave empty for the colour of the look.",
   "GSRE.Window.Reset": "Back to the look's own settings",
 
   "GSRE.Settings.Show.Name": "Show area looks",

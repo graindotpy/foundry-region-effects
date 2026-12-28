@@ -52,9 +52,14 @@ Each look can be changed for one ability:
 - **Intensity:** how much the pattern stands out, such as the cracks, bolts, swirls or clouds. At 0 the area is an even tint, 1 is the look's own, and 2 is bold.
 - **Size of the pattern:** makes the clouds or cracks larger or smaller. The area itself stays the same size.
 - **Speed:** how fast everything moves, from a tenth of the look's own speed to three times as fast. Lightning never flashes much faster than normal, because quick flashes can make people ill.
+- **Border:** a line around the edge of the area. You set its width, opacity and colour, and a width of 0 means no border, which is how every look starts. Its opacity is separate from the look's.
 - **Over creatures:** draws the look over the creatures in the area instead of under them, for thick fog.
 
 **Back to the look's own settings** undoes all of these.
+
+For an aura that hardly covers the map but still shows exactly where it ends, set the look's opacity low and give it a border of about 0.1 squares. At an opacity of 0 only the border is left.
+
+Where a wall cuts the area off, the border follows the wall.
 
 ### One area only
 

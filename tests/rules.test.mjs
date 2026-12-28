@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fillFor, heightFor, placeArt, seenBy, strikeSpeed } from "../scripts/rules.mjs";
+import { borderDetail, fillFor, heightFor, placeArt, sameOutline, seenBy, strikeSpeed } from "../scripts/rules.mjs";
 
 const VISIBILITY = { LAYER: 0, GAMEMASTER: 1, ALWAYS: 2, OBSERVER: 3, LAYER_UNLOCKED: 4 };
 
@@ -68,4 +68,18 @@ test("an area without a floor lies on the floor of its level, never under the ma
   assert.equal(heightFor({ areaBottom: 5, levelBottom: 0 }), 5);
   assert.equal(heightFor({ areaBottom: null, levelBottom: undefined }), 0);
   assert.equal(heightFor({ areaBottom: -Infinity, levelBottom: -Infinity }), 0);
+});
+
+test("the picture of a border is as detailed as its line needs, within limits", () => {
+  assert.equal(borderDetail(600, 10), 512);
+  assert.equal(borderDetail(100, 50), 256);
+  assert.equal(borderDetail(9000, 1), 2048);
+});
+
+test("an outline is drawn again only when it changes", () => {
+  const outline = [[1, 2, 3], [0, 0, 10, 0, 10, 10]];
+  assert.equal(sameOutline(null, outline), false);
+  assert.equal(sameOutline(outline, [[1, 2, 3], [0.01, 0, 10, 0, 10, 10]]), true);
+  assert.equal(sameOutline(outline, [[1, 2, 3], [0, 0, 12, 0, 10, 10]]), false);
+  assert.equal(sameOutline(outline, [[1, 2, 3]]), false);
 });

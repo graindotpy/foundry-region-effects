@@ -64,5 +64,13 @@ export function heightFor({ areaBottom, levelBottom }) {
 /** How fast lightning goes for a speed. It stops short of the highest ones: quicker flashes can make people ill. */
 export const strikeSpeed = speed => Math.min(speed, 1.4);
 
+/** How many pixels wide the picture of a border is: enough for a line to be clear, within what any graphics card takes. */
+export const borderDetail = (side, width) => Math.min(2048, Math.max(256, 2 ** Math.ceil(Math.log2(6 * side / width))));
+
+/** Whether two outlines, as lists of numbers, are the same to the eye. */
+export function sameOutline(a, b) {
+  return !!a && a.length === b.length && a.every((points, i) => points.length === b[i].length && points.every((at, k) => Math.abs(at - b[i][k]) < 0.05));
+}
+
 /** Foundry's coloured shape under a look: as strong as Foundry draws it, faint, or gone. */
 export const SHAPE_STRENGTH = { full: 0.5, faint: 0.14, hidden: 0 };

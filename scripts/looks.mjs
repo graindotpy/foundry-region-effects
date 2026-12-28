@@ -55,6 +55,9 @@ export const LOOKS = {
   vines: { colour: "#4f7a2c", opacity: 0.95, art: "jb2a.entangle.green", fill: "tile", recolour: 0, artAlpha: 1, haze: 0.12, core: 0.48, tile: 4, edge: 0.2 }
 };
 
+/** What a look has unless it says otherwise. The border's width is in grid squares, and its colour is the look's. */
+const PLAIN = { intensity: 1, size: 1, speed: 1, above: false, borderWidth: 0, borderOpacity: 0.9 };
+
 /** A look that is nothing but a file the GM picked. */
 const CUSTOM = { colour: "#ffffff", opacity: 0.8, art: "", fill: "auto", recolour: 0, artAlpha: 1, haze: 0, pad: 1, core: 0.35, tile: 5, edge: 0.2 };
 
@@ -66,10 +69,13 @@ const between = (value, min, max) => Math.min(max, Math.max(min, value));
 /** The settings a saved look may have besides `look`, with what each accepts. */
 const FIELDS = {
   colour: value => HEX.test(value) ? value.toLowerCase() : undefined,
-  opacity: value => number(value, 0.05, 1),
+  opacity: value => number(value, 0, 1),
   intensity: value => number(value, 0, 2),
   size: value => number(value, 0.25, 4),
   speed: value => number(value, 0.1, 3),
+  borderWidth: value => number(value, 0, 0.5),
+  borderOpacity: value => number(value, 0.05, 1),
+  borderColour: value => HEX.test(value) ? value.toLowerCase() : undefined,
   file: value => typeof value === "string" && value.trim() ? value.trim() : undefined,
   fill: value => FILLS.includes(value) ? value : undefined,
   above: value => typeof value === "boolean" ? value : undefined
@@ -82,7 +88,7 @@ function number(value, min, max) {
 
 /**
  * Check a look someone wants to save. Takes a name ("miasma") or an object ({ look: "miasma", opacity: 0.4 }).
- * American "color" is read as "colour".
+ * American "color" and "borderColor" are read as "colour" and "borderColour".
  * @returns {{data: object|null, problems: string[]}}  What to save (null for no look), and what is wrong with it.
  */
 export function readLook(input) {
@@ -90,13 +96,14 @@ export function readLook(input) {
   const given = typeof input === "string" ? { look: input } : input;
   if ( typeof given !== "object" || Array.isArray(given) ) return { data: null, problems: ["a look is a name or an object"] };
   const problems = [];
-  const { look, color, copied: _copied, ...rest } = given;
+  const { look, color, borderColor, copied: _copied, ...rest } = given;
   if ( look === "none" ) return { data: null, problems: [] };
   const id = look || (given.file ? "custom" : "");
   if ( !id ) return { data: null, problems: ["no look was named"] };
   if ( id !== "custom" && !isLook(id) ) problems.push(`there is no look called "${id}"`);
   if ( id === "custom" && !FIELDS.file(given.file) ) problems.push("a custom look needs a file");
   if ( color !== undefined ) rest.colour ??= color;
+  if ( borderColor !== undefined ) rest.borderColour ??= borderColor;
   const data = { look: id };
   for ( const [key, value] of Object.entries(rest) ) {
     if ( value === null || value === undefined || value === "" ) continue;
@@ -105,6 +112,7 @@ export function readLook(input) {
     if ( read === undefined ) problems.push(`"${value}" isn't a valid ${key}`);
     else data[key] = read;
   }
+  if ( (data.borderColour || data.borderOpacity) && !("borderWidth" in data) ) problems.push("a border needs a borderWidth");
   return { data, problems };
 }
 
@@ -116,7 +124,8 @@ export function fullLook(saved) {
   if ( !base ) return null;
   const { file, colour, ...rest } = data;
   const { elsewhere, ...own } = base;
-  const full = { pad: 1, intensity: 1, size: 1, speed: 1, above: false, ...own, ...rest, colour: colour ?? base.colour };
+  const full = { pad: 1, ...PLAIN, ...own, ...rest, colour: colour ?? base.colour };
+  full.borderColour ??= full.colour;
   if ( file ) Object.assign(full, { art: file, recolour: colour ? 1 : 0, artAlpha: 1, haze: Math.min(base.haze, 0.3) });
   else if ( elsewhere ) full.elsewhere = data.fill && elsewhere.fill ? { ...elsewhere, fill: data.fill } : elsewhere;
   // A look with art in its own colours is repainted once another colour is asked for.
@@ -128,7 +137,9 @@ export function fullLook(saved) {
 export function trimLook(saved) {
   const { data } = readLook(saved);
   if ( !data ) return null;
-  const own = { intensity: 1, size: 1, speed: 1, above: false, ...(isLook(data.look) ? LOOKS[data.look] : CUSTOM) };
+  // Without a border, its colour and opacity say nothing.
+  if ( !data.borderWidth ) for ( const key of ["borderWidth", "borderOpacity", "borderColour"] ) delete data[key];
+  const own = { ...PLAIN, ...(isLook(data.look) ? LOOKS[data.look] : CUSTOM) };
   return Object.fromEntries(Object.entries(data).filter(([key, value]) => key === "look" || key === "file" || value !== own[key]));
 }
 

@@ -43,6 +43,27 @@
     <div class="form-fields"><input type="checkbox" name="above" id="{{rootId}}-above"{{#if above}} checked{{/if}}></div>
     <p class="hint">{{localize "GSRE.Window.AboveHint"}}</p>
   </div>
+  <fieldset>
+    <legend>{{localize "GSRE.Window.Border"}}</legend>
+    {{#each borderSliders}}
+    <div class="form-group">
+      <label for="{{@root.rootId}}-{{name}}">{{localize label}}</label>
+      <div class="form-fields">
+        <range-picker name="{{name}}" id="{{@root.rootId}}-{{name}}" value="{{value}}" min="{{min}}" max="{{max}}" step="{{step}}"></range-picker>
+      </div>
+      <p class="hint">{{localize hint}}</p>
+    </div>
+    {{/each}}
+    {{#if border}}
+    <div class="form-group">
+      <label for="{{rootId}}-borderColour">{{localize "GSRE.Window.borderColour"}}</label>
+      <div class="form-fields">
+        <color-picker name="borderColour" id="{{rootId}}-borderColour" value="{{borderColour}}" placeholder="{{ownBorderColour}}"></color-picker>
+      </div>
+      <p class="hint">{{localize "GSRE.Window.borderColourHint"}}</p>
+    </div>
+    {{/if}}
+  </fieldset>
   {{#if changed}}
   <button type="button" data-action="reset"><i class="fa-solid fa-arrow-rotate-left" inert></i> {{localize "GSRE.Window.Reset"}}</button>
   {{/if}}
