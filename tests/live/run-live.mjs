@@ -310,6 +310,39 @@ try {
   check("it stops at a wall", green(openSide) > green(before.far) + 2 && differ(behind, before.far) < 4 && green(front) > green(before.near) + 6, j({ openSide, behind, front, bare: before.far }));
   await shot("2-stops-at-a-wall");
 
+  phase = "through walls";
+  /** Each area's own word on walls, whether it reaches a spot behind the wall, and what it took over from its ability. */
+  const wallsOf = () => page.evaluate(MOD => canvas.scene.regions.map(r => ({ restricted: r.restriction.enabled, behind: r.testPoint({ x: 1290, y: 1000, elevation: 0 }), front: r.testPoint({ x: 960, y: 860, elevation: 0 }), size: Math.round(r.object.animationState.bounds.width), took: !!r.flags[MOD]?.ignoreWalls })), MOD);
+  const cut = await wallsOf();
+  await api("set", reek, { ignoreWalls: true }); await settle(1500);
+  const through = await wallsOf(), throughColour = await greenest(1290, 1000);
+  check("an ability can ignore walls, also for an area that is already out", cut[0].restricted && !cut[0].behind && !through[0].restricted && through[0].behind && through[0].front && green(throughColour) > green(before.far) + 2 && j(await flagOf(reek)) === j({ look: "miasma", ignoreWalls: true }), j({ cut, through, throughColour, flag: await flagOf(reek) }));
+  await shot("2a-through-a-wall");
+  await page.evaluate(() => canvas.tokens.placeables.find(t => t.document.name === "RE Abomination").document.move({ x: 900, y: 900 }, { animate: true })); await settle(1500);
+  const walked = await wallsOf();
+  await page.evaluate(() => canvas.tokens.placeables.find(t => t.document.name === "RE Abomination").document.update({ x: 1000, y: 900 }, { animate: false })); await settle(900);
+  check("and it stays that way when the creature moves", !walked[0].restricted && walked[0].size === through[0].size && (await wallsOf())[0].behind, j(walked));
+  await place(); await settle(900);
+  const second = await wallsOf();
+  check("the next area placed ignores them from the start", second.length === 2 && !second[1].restricted && second[1].behind && second[1].took, j(second));
+  await page.evaluate(() => canvas.scene.regions.contents[1].delete());
+  await page.evaluate(() => canvas.scene.regions.contents[0].update({ "restriction.enabled": true }));
+  await api("set", reek, { look: "miasma", opacity: 0.5 }); await settle(900);
+  const byHand = await wallsOf();
+  check("walls set by hand on one area survive a change of look, and the ability still ignores them", byHand[0].restricted && (await flagOf(reek)).ignoreWalls === true && (await flagOf(reek)).opacity === 0.5, j({ byHand, flag: await flagOf(reek) }));
+  await api("set", reek, { look: "miasma", ignoreWalls: false }); await settle(1200);
+  const back = await wallsOf();
+  check("switched off, walls stop it again", back[0].restricted && !back[0].behind && !back[0].took && j(await flagOf(reek)) === j({ look: "miasma" }), j({ back, flag: await flagOf(reek) }));
+  // As if a player had changed the ability with no GM there: the area is behind until a GM's Foundry starts.
+  await page.evaluate(MOD => canvas.scene.regions.contents[0].update({ "restriction.enabled": false, [`flags.${MOD}.ignoreWalls`]: true }), MOD);
+  await login(); await loaded(); await page.evaluate(() => { ui.sidebar.collapse?.(); canvas.tokens.activate(); }); await pan(1300, 1000, 0.8); await settle(900);
+  const caughtUp = await wallsOf();
+  check("an area that was left behind catches up when a GM's Foundry starts", caughtUp[0].restricted && !caughtUp[0].took, j(caughtUp));
+  await api("set", howl, { ignoreWalls: true });
+  const lookless = (await api("audit", actorUuid)).find(r => r.uuid === howl), mistake = await api("setMany", { [howl]: { ignoreWalls: "yes" } });
+  check("it works without a look, and a mistake is refused", lookless.look === null && lookless.ignoreWalls && j(await flagOf(howl)) === j({ ignoreWalls: true }) && /true or false/.test(mistake.problems[howl]), j({ lookless, mistake }));
+  await api("set", howl, { ignoreWalls: false });
+
   phase = "border";
   const red = ([r, g, b]) => r - (g + b) / 2;
   /** Where the area begins on the left, at the height of its middle. */
@@ -393,6 +426,12 @@ try {
   await shot("4c-window-on-a-low-screen");
   await page.setViewportSize({ width: 1600, height: 1000 }); await page.evaluate(app => foundry.applications.instances.get(document.querySelector(app).id).setPosition({ height: "auto" }), app); await settle();
   check("everything in the window can be reached, also on a low screen", [tall, low].every(r => r.last === "reset" && r.hit && r.end <= r.window) && !tall.scrolls, j({ tall, low }));
+  await page.click(`${app} [name=ignoreWalls]`); await settle(900);
+  const ticked = { flag: await flagOf(reek), area: await page.evaluate(() => canvas.scene.regions.contents[0].restriction.enabled) };
+  check("the window has a box for going through walls", ticked.flag.ignoreWalls === true && ticked.flag.borderWidth === 0.1 && !ticked.area, j(ticked));
+  await shot("4d-window-walls");
+  await page.click(`${app} [name=ignoreWalls]`); await settle(900);
+  check("which can be cleared", !("ignoreWalls" in await flagOf(reek)) && await page.evaluate(() => canvas.scene.regions.contents[0].restriction.enabled), j(await flagOf(reek)));
   await slide("borderWidth", 0);
   check("a width of 0 takes the border away", await borderFields() === 1 && j(await flagOf(reek)) === j({ look: "fire" }), j(await flagOf(reek)));
   await page.selectOption(`${app} [name=look]`, "custom"); await settle(900);
@@ -419,6 +458,12 @@ try {
   await page.selectOption(`${app} [name=look]`, "none"); await settle(900);
   check("or none", await meshes() === 0);
   await page.selectOption(`${app} [name=look]`, "follow"); await loaded();
+  await page.click(`${app} [name=ignoreWalls]`); await settle(900);
+  const freed = await page.evaluate(() => canvas.scene.regions.contents[0].restriction.enabled);
+  check("one area can go through walls without its ability", !freed && !("ignoreWalls" in await flagOf(reek)) && (await shown()).look === "follow");
+  await page.selectOption(`${app} [name=look]`, "none"); await settle(900);
+  await page.selectOption(`${app} [name=look]`, "follow"); await loaded();
+  check("going back to its ability's brings the walls back too", await page.evaluate(() => canvas.scene.regions.contents[0].restriction.enabled));
   check("and can go back to its ability's", (await areas())[0].look === "miasma" && (await shown()).look === "follow");
   await page.evaluate(async () => { for ( const a of [...foundry.applications.instances.values()] ) if ( a.element?.matches(".gsre-window") ) await a.close(); await canvas.scene.regions.contents[0].sheet.render({ force: true }); }); await settle(900);
   const inConfig = await page.evaluate(() => [...canvas.scene.regions.contents[0].sheet._headerControlButtons()].some(c => c.action === "gsreLook"));

@@ -9,7 +9,7 @@ Gives the area of an ability or spell an animated look, such as a faint green mi
 
 ## What it's for
 
-Foundry shows the area of an ability as coloured squares. They say where the area is, not what it is. With this module you choose a look for an ability once, and every area placed from it is filled with fog, fire, webs or whatever you picked. The look fills the area exactly, moves with the creature when the area does, stops at walls and goes away with the area.
+Foundry shows the area of an ability as coloured squares. They say where the area is, not what it is. With this module you choose a look for an ability once, and every area placed from it is filled with fog, fire, webs or whatever you picked. The look fills the area exactly, moves with the creature when the area does, stops at walls (unless you tell it not to) and goes away with the area.
 
 ## When to use it
 
@@ -61,13 +61,19 @@ For an aura that hardly covers the map but still shows exactly where it ends, se
 
 Where a wall cuts the area off, the border follows the wall.
 
+### Walls
+
+Walls normally cut off every area an ability places. That is right for a cloud of gas, but not for a life-draining aura that reaches past the ramparts of a castle. Tick **Goes through walls** in the ability's **Area Look** window, and its areas keep their whole shape wherever the creature goes. You set this once for each ability, and it works without a look too.
+
+Areas that are already on the map change along. This is about where the area reaches, so it also decides which creatures are inside it. While you are placing an area, Foundry always shows its whole shape. The walls come in once it is placed.
+
 ### One area only
 
-To give a single area its own look, open that area's settings from the Regions tools and choose **Area Look** in its ⋮ menu. This also works for areas you drew yourself. An area that came from an ability can go back to **Same as the ability**.
+To give a single area its own look, open that area's settings from the Regions tools and choose **Area Look** in its ⋮ menu. This also works for areas you drew yourself. **Goes through walls** there counts for that one area. An area that came from an ability can go back to **Same as the ability**, for its look and for walls.
 
 ### Good to know
 
-- An ability shares its look with every token of the same monster.
+- An ability shares its look, and whether it goes through walls, with every token of the same monster.
 - A look on an area that is hidden from players is hidden too. You see it at half strength.
 - A look around a creature shows to a player only while they can see the creature, so it doesn't give away one that is out of sight or invisible.
 - If you also gave the ability an area animation in Automated Animations, both will play. Turn one of them off.

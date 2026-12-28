@@ -1,7 +1,7 @@
 /** The module's API: list the abilities that place areas, and give them looks one at a time or in bulk. */
-import { FILLS, LOOKS, MOD, readLook, trimLook } from "./looks.mjs";
+import { FILLS, LOOKS, MOD, readLook, readSettings, trimLook } from "./looks.mjs";
 import { areasOf, suggestFor } from "./abilities.mjs";
-import { hasOwnCopy, lookChange, lookOwner } from "./saved.mjs";
+import { hasOwnCopy, ignoresWalls, lookOwner, settingsChange } from "./saved.mjs";
 import { describeAreas } from "./effects.mjs";
 import { LookWindow } from "./window.mjs";
 
@@ -52,7 +52,7 @@ async function audit(target) {
   for ( const item of await itemsIn(target) ) {
     const areas = areasOf(item);
     if ( !areas.length ) continue;
-    rows.push({ actor: item.actor?.name ?? null, item: item.name, uuid: item.uuid, areas, look: readLook(item.flags[MOD]).data, suggestion: suggestFor(item) });
+    rows.push({ actor: item.actor?.name ?? null, item: item.name, uuid: item.uuid, areas, look: readLook(item.flags[MOD]).data, ignoreWalls: ignoresWalls(item), suggestion: suggestFor(item) });
   }
   return rows;
 }
@@ -60,6 +60,8 @@ async function audit(target) {
 /**
  * Give many abilities or areas a look at once.
  * @param {Record<string, string|object|null>} wanted  By uuid: a look's name, an object with settings, or null for none.
+ *        `ignoreWalls` in the object says whether areas go through walls. Left out it stays as it was, and alone it
+ *        leaves the look as it was.
  * @returns {Promise<{written: string[], cleared: string[], missing: string[], problems: Record<string, string>}>}
  *          The uuids that were saved. Nothing is saved for one with a problem.
  */
@@ -69,14 +71,14 @@ async function setMany(wanted) {
   for ( const [uuid, look] of Object.entries(wanted) ) {
     const found = await foundry.utils.fromUuid(uuid).catch(() => null);
     if ( !(found instanceof Item || found instanceof RegionDocument) ) { result.missing.push(uuid); continue; }
-    const { data, problems } = readLook(look);
+    const { data, ignoreWalls, problems } = readSettings(look);
     if ( problems.length ) { result.problems[uuid] = problems.join("; "); continue; }
     const doc = lookOwner(found);
     const where = doc.parent ?? doc.pack ?? doc.documentName;
     if ( !batches.has(where) ) batches.set(where, { doc, updates: new Map(), uuids: [] });
     const batch = batches.get(where);
-    batch.updates.set(doc.id, { _id: doc.id, ...lookChange(doc, trimLook(data)) });
-    batch.uuids.push([uuid, data ? "written" : "cleared"]);
+    batch.updates.set(doc.id, { _id: doc.id, ...settingsChange(doc, { data: data && trimLook(data), ignoreWalls }) });
+    batch.uuids.push([uuid, data === null ? "cleared" : "written"]);
   }
   for ( const { doc, updates, uuids } of batches.values() ) {
     try {
@@ -89,7 +91,7 @@ async function setMany(wanted) {
   return result;
 }
 
-/** Give one ability or area a look. Takes the document or its uuid. */
+/** The same for one ability or area. Takes the document or its uuid. */
 async function set(target, look) {
   const uuid = typeof target === "string" ? target : (target?.document ?? target)?.uuid;
   const { missing, problems } = await setMany({ [uuid]: look });

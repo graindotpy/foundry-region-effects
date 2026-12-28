@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { FILLS, LOOKS, fullLook, readLook, suggestLook, trimLook } from "../scripts/looks.mjs";
+import { FILLS, LOOKS, fullLook, readLook, readSettings, suggestLook, trimLook } from "../scripts/looks.mjs";
 
 const lang = JSON.parse(readFileSync(new URL("../lang/en.json", import.meta.url), "utf8"));
 
@@ -116,4 +116,20 @@ test("the name counts before the damage, and the damage before the description",
 
 test("wet looks have a solid base, because the grease art opens a hole now and then", () => {
   for ( const [key, look] of Object.entries(LOOKS) ) if ( look.gloss ) assert.ok(look.haze * look.hazeFloor > 0.8, key);
+});
+
+test("whether an area ignores walls is separate from its look", () => {
+  assert.deepEqual(readSettings("miasma"), { data: { look: "miasma" }, problems: [], ignoreWalls: undefined });
+  assert.deepEqual(readSettings(null), { data: null, problems: [], ignoreWalls: undefined });
+  assert.deepEqual(readSettings({ ignoreWalls: true }), { data: undefined, problems: [], ignoreWalls: true });
+  assert.deepEqual(readSettings({ look: "decay", ignoreWalls: false }), { data: { look: "decay" }, problems: [], ignoreWalls: false });
+  assert.deepEqual(readSettings({ look: "none", ignoreWalls: true }), { data: null, problems: [], ignoreWalls: true });
+  assert.match(readSettings({ look: "decay", ignoreWalls: "yes" }).problems.join(), /true or false/);
+  assert.match(readSettings({ look: "stinky", ignoreWalls: true }).problems.join(), /no look called/);
+});
+
+test("a flag that is only about walls draws nothing", () => {
+  assert.equal(fullLook({ ignoreWalls: true }), null);
+  assert.deepEqual(readLook({ look: "miasma", ignoreWalls: true }), { data: { look: "miasma" }, problems: [] });
+  assert.deepEqual(trimLook({ look: "miasma", ignoreWalls: true }), { look: "miasma" });
 });

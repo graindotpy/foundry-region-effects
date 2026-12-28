@@ -44,6 +44,20 @@ Looks: `miasma` `fog` `chill` `smoke` `dread` `darkness` `ice` `fire` `decay` `b
 
 The same flag works on a region, where it wins over the one of the ability.
 
+### Walls
+
+dnd5e lets walls stop every area it places (`restriction: { enabled: true, type: "move" }` on the region). An ability with
+`ignoreWalls: true` in the flag gets areas that go through them, with or without a look:
+
+```js
+flags: { "grainserver-region-effects": { ignoreWalls: true } }
+flags: { "grainserver-region-effects": { look: "decay", opacity: 0.3, borderWidth: 0.1, ignoreWalls: true } }
+```
+
+It isn't part of the look: in the API, an object without `ignoreWalls` leaves it as it was, `{ ignoreWalls: true }` alone
+leaves the look as it was, and `null` takes off only the look. On a region the API and the window change the region's own
+`restriction.enabled`.
+
 ### API
 
 `game.modules.get("grainserver-region-effects").api`, ready from the `init` hook.
@@ -51,9 +65,9 @@ The same flag works on a region, where it wins over the one of the ability.
 | Call | What it does |
 | --- | --- |
 | `looks()` | Every look by name, with its label, colour and opacity. |
-| `await audit(target)` | Every ability that places an area: `{ actor, item, uuid, areas, look, suggestion }`. `target` is an actor, item, scene, compendium, uuid, compendium id or a list. Everything in the world's sidebar if left out. |
+| `await audit(target)` | Every ability that places an area: `{ actor, item, uuid, areas, look, ignoreWalls, suggestion }`. `target` is an actor, item, scene, compendium, uuid, compendium id or a list. Everything in the world's sidebar if left out. |
 | `suggest(item)` | The look that suits an item by its name, damage and description, or `null`. |
-| `await set(target, look)` | Gives an item or region a look: a name, an object with settings, or `null` for none. Throws on a mistake. |
+| `await set(target, look)` | Gives an item or region a look: a name, an object with settings (also `ignoreWalls`), or `null` for none. Throws on a mistake. |
 | `await setMany({ [uuid]: look })` | The same in bulk. Resolves to `{ written, cleared, missing, problems }`. Nothing is saved for a uuid under `problems`. |
 | `await applySuggestions(target, { overwrite, dryRun })` | Gives every ability without a look its suggestion. Resolves to `{ wanted, undecided }`, plus what `setMany` returns unless it was a dry run. |
 | `areas()` | What is drawn for each area on the map, and why not if nothing is. |
@@ -72,6 +86,9 @@ await api.setMany({ [item.uuid]: "miasma", [other.uuid]: { look: "fire", colour:
 - dnd5e 6 places an ability's area as a region, attached to the token for emanations. `preCreateRegion` copies the look
   of the ability in `flags.dnd5e.item` to the region, marked `copied`. While the ability exists its current look is the
   one shown, so changes reach areas that are already out. The copy is for when it is gone.
+- The same hook switches off the region's `restriction` if the ability ignores walls, and leaves `ignoreWalls` in the
+  region's flag as a note of what it took over. When the ability changes, the active GM's client updates the areas whose
+  note differs, so one whose walls were set by hand stays as it is.
 - `scripts/effects.mjs` adds a `RegionMesh` with a shader of our own to `canvas.primary`, between the drawings and the
   tokens. That is Foundry's own geometry for the region, so walls cut it and it moves with the token on every frame.
 - `scripts/shader.mjs` paints the art (cover, repeated or drifting), a drifting haze under it, shine, lightning and wind of its

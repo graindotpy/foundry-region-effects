@@ -12,6 +12,11 @@
   {{#if suggestion}}
   <button type="button" data-action="suggest" data-look="{{suggestion.id}}"><i class="fa-solid fa-wand-magic-sparkles" inert></i> {{suggestion.label}}</button>
   {{/if}}
+  <div class="form-group">
+    <label for="{{rootId}}-ignoreWalls">{{localize "GSRE.Window.Walls"}}</label>
+    <div class="form-fields"><input type="checkbox" name="ignoreWalls" id="{{rootId}}-ignoreWalls"{{#if ignoreWalls}} checked{{/if}}></div>
+    <p class="hint">{{localize "GSRE.Window.WallsHint"}}</p>
+  </div>
   {{#if custom}}
   <div class="form-group">
     <label for="{{rootId}}-file">{{localize "GSRE.Window.File"}}</label>
