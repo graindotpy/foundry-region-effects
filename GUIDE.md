@@ -41,6 +41,8 @@ From then on, use the ability as you always do. When you place its area, the loo
 | Webs, Vines, Oil, Slime, Blood | Ground that is hard to cross |
 | Your own file | Any video or picture, including everything in JB2A |
 
+Three looks change with the shape of the area. In a line, cone or square the wind blows in streaks instead of a whirl, and Holy light and Arcane energy sparkle instead of forming a circle.
+
 ### Making it your own
 
 Each look can be changed for one ability:

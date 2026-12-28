@@ -61,5 +61,8 @@ export function heightFor({ areaBottom, levelBottom }) {
   return Number.isFinite(areaBottom) ? Math.max(areaBottom, floor) : floor;
 }
 
+/** How fast lightning goes for a speed. It stops short of the highest ones: quicker flashes can make people ill. */
+export const strikeSpeed = speed => Math.min(speed, 1.4);
+
 /** Foundry's coloured shape under a look: as strong as Foundry draws it, faint, or gone. */
 export const SHAPE_STRENGTH = { full: 0.5, faint: 0.14, hidden: 0 };

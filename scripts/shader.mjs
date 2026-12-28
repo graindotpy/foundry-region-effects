@@ -1,13 +1,11 @@
 /** The shader that paints a look inside an area. */
+import { strikeSpeed } from "./rules.mjs";
 
 /** The shader's numbers for the ways art can fill an area. */
 export const FILL = { cover: 0, tile: 1, drift: 2, stream: 3 };
 
 /** How long a look takes to appear, in milliseconds. */
 const FADE_IN = 600;
-
-/** The fastest lightning gets, however high the speed: quicker flashes can make people ill. */
-const MAX_STRIKES = 1.4;
 
 /** Made on demand, because Foundry's classes don't exist yet when modules load. */
 let LookShader = null;
@@ -195,7 +193,7 @@ export function lookShader() {
       const passed = (now - (this.#drawn ?? 0)) / 1000;
       this.#drawn = now;
       uniforms.time = (uniforms.time + passed * this.speed) % 3600;
-      uniforms.strikes = (uniforms.strikes + passed * Math.min(this.speed, MAX_STRIKES)) % 3600;
+      uniforms.strikes = (uniforms.strikes + passed * strikeSpeed(this.speed)) % 3600;
       uniforms.appear = this.born === null ? 1 : Math.min(1, (now - this.born) / FADE_IN);
     }
   };

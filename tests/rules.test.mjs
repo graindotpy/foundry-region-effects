@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { fillFor, heightFor, placeArt, seenBy } from "../scripts/rules.mjs";
+import { fillFor, heightFor, placeArt, seenBy, strikeSpeed } from "../scripts/rules.mjs";
 
 const VISIBILITY = { LAYER: 0, GAMEMASTER: 1, ALWAYS: 2, OBSERVER: 3, LAYER_UNLOCKED: 4 };
 
@@ -31,6 +31,10 @@ test("a line or cone says which way it points, and only one round shape is round
   const circle = { type: "circle", x: 0, y: 0, width: 100, height: 100 };
   assert.equal(placeArt([circle]).round, true);
   assert.equal(placeArt([circle, { ...circle, x: 500 }]).round, false);
+});
+
+test("lightning can be slowed down, but not flash three times as fast", () => {
+  assert.deepEqual([0.1, 1, 3].map(strikeSpeed), [0.1, 1, 1.4]);
 });
 
 test("an area without size has nothing to draw", () => {

@@ -1,5 +1,5 @@
 /** Everything one drawn look needs: its shader, its art and its soft edge. Used on the map and in the preview. */
-import { fillFor, placeArt } from "./rules.mjs";
+import { fillFor, placeArt, strikeSpeed } from "./rules.mjs";
 import { findFile, give, take } from "./art.mjs";
 import { FILL, lookShader } from "./shader.mjs";
 
@@ -69,7 +69,7 @@ export class LookPainter {
     uniforms.intensity = look.intensity;
     this.shader.speed = look.speed;
     // Which art it takes depends on the area.
-    if ( this.#round !== null ) this.#useArt(findFile(look.art), look.speed);
+    if ( this.#round !== null ) this.#useArt(findFile(look.art), look.lightning ? strikeSpeed(look.speed) : look.speed);
   }
 
   async #useArt(file, speed) {
