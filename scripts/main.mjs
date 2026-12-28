@@ -24,8 +24,7 @@ Hooks.once("init", () => {
 });
 
 Hooks.once("ready", () => {
-  const art = ["jb2a_patreon", "JB2A_DnD5e"].some(id => game.modules.get(id)?.active);
-  if ( game.user.isGM && !art ) ui.notifications.warn("GSRE.NoArt", { localize: true });
+  if ( game.user.isGM && !game.modules.get("jb2a_patreon")?.active ) ui.notifications.warn("GSRE.NoArt", { localize: true });
 });
 
 // JB2A tells Sequencer about its animations on this hook. Areas drawn before that have only their colour.

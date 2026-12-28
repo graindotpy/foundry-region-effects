@@ -13,9 +13,9 @@ export const MOD = "grainserver-region-effects";
 export const FILLS = ["auto", "cover", "tile", "drift"];
 
 /**
- * Every look. `art` is a path in Sequencer's database that both JB2A packs have. `haze` is the strength of the drifting
+ * Every look. `art` is a path in Sequencer's database, from JB2A's Patreon pack. `haze` is the strength of the drifting
  * colour under the art, which also stands in for the art when it can't be found. `recolour` paints the art in the look's
- * colour, so both packs look the same; `levels` are the art's darkest and lightest, so that its shading survives that.
+ * colour; `levels` are the art's darkest and lightest, so that its shading survives that.
  * `hazeFloor` is how much haze is left where it is thinnest, `gloss` a wet shine and `lightning` winding arcs. `pad` is
  * how much larger than the area the picture is drawn, because the art doesn't reach its edges, and `core` is the part of
  * it, from the middle out, that can be repeated.
@@ -54,6 +54,7 @@ const between = (value, min, max) => Math.min(max, Math.max(min, value));
 const FIELDS = {
   colour: value => HEX.test(value) ? value.toLowerCase() : undefined,
   opacity: value => number(value, 0.05, 1),
+  intensity: value => number(value, 0, 2),
   size: value => number(value, 0.25, 4),
   speed: value => number(value, 0.1, 3),
   file: value => typeof value === "string" && value.trim() ? value.trim() : undefined,
@@ -101,7 +102,7 @@ export function fullLook(saved) {
   const base = isLook(data.look) ? LOOKS[data.look] : data.file ? CUSTOM : null;
   if ( !base ) return null;
   const { file, colour, ...rest } = data;
-  const full = { pad: 1, size: 1, speed: 1, above: false, ...base, ...rest, colour: colour ?? base.colour };
+  const full = { pad: 1, intensity: 1, size: 1, speed: 1, above: false, ...base, ...rest, colour: colour ?? base.colour };
   if ( file ) Object.assign(full, { art: file, recolour: colour ? 1 : 0, artAlpha: 1, haze: Math.min(base.haze, 0.3) });
   // A look with art in its own colours is repainted once another colour is asked for.
   else if ( colour && colour !== base.colour.toLowerCase() ) full.recolour = 1;
@@ -112,7 +113,7 @@ export function fullLook(saved) {
 export function trimLook(saved) {
   const { data } = readLook(saved);
   if ( !data ) return null;
-  const own = { size: 1, speed: 1, above: false, ...(isLook(data.look) ? LOOKS[data.look] : CUSTOM) };
+  const own = { intensity: 1, size: 1, speed: 1, above: false, ...(isLook(data.look) ? LOOKS[data.look] : CUSTOM) };
   return Object.fromEntries(Object.entries(data).filter(([key, value]) => key === "look" || key === "file" || value !== own[key]));
 }
 

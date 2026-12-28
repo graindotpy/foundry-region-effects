@@ -39,6 +39,8 @@ test("mistakes are named", () => {
 test("numbers stay within what can be drawn", () => {
   assert.equal(readLook({ look: "fire", size: 100 }).data.size, 4);
   assert.equal(readLook({ look: "fire", speed: 0 }).data.speed, 0.1);
+  assert.equal(readLook({ look: "fire", intensity: 9 }).data.intensity, 2);
+  assert.equal(readLook({ look: "fire", intensity: 0 }).data.intensity, 0);
 });
 
 test("a saved look fills in the rest from the look itself", () => {
@@ -47,6 +49,7 @@ test("a saved look fills in the rest from the look itself", () => {
   assert.equal(full.colour, LOOKS.miasma.colour);
   assert.equal(full.art, LOOKS.miasma.art);
   assert.equal(full.size, 1);
+  assert.equal(full.intensity, 1);
   assert.equal(full.above, false);
 });
 
@@ -62,7 +65,7 @@ test("a file of one's own replaces the art, in its own colours", () => {
 });
 
 test("only what differs from the look is saved", () => {
-  assert.deepEqual(trimLook({ look: "miasma", opacity: LOOKS.miasma.opacity, size: 1, speed: 1, above: false, colour: LOOKS.miasma.colour }), { look: "miasma" });
+  assert.deepEqual(trimLook({ look: "miasma", opacity: LOOKS.miasma.opacity, intensity: 1, size: 1, speed: 1, above: false, colour: LOOKS.miasma.colour }), { look: "miasma" });
   assert.deepEqual(trimLook({ look: "miasma", opacity: 0.2, above: true }), { look: "miasma", opacity: 0.2, above: true });
   assert.equal(trimLook(null), null);
 });

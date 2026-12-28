@@ -9,6 +9,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 /** The settings with a slider. */
 const SLIDERS = {
   opacity: { min: 0.05, max: 1, step: 0.05 },
+  intensity: { min: 0, max: 2, step: 0.05 },
   size: { min: 0.25, max: 4, step: 0.05 },
   speed: { min: 0.1, max: 3, step: 0.1 }
 };

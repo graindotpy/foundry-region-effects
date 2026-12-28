@@ -7,10 +7,9 @@
   "compatibility": { "minimum": "14", "verified": "14.371", "maximum": "14" },
   "relationships": {
     "systems": [{ "id": "dnd5e", "type": "system", "compatibility": { "minimum": "6.0.0", "verified": "6.1.2" } }],
-    "requires": [{ "id": "sequencer", "type": "module", "compatibility": { "minimum": "4.0.0", "verified": "4.3.2" }, "reason": "Its database is how JB2A's animations are found." }],
-    "recommends": [
-      { "id": "jb2a_patreon", "type": "module", "reason": "The animations. One of the two JB2A packs is needed; this is the full one for patrons." },
-      { "id": "JB2A_DnD5e", "type": "module", "reason": "The animations. One of the two JB2A packs is needed; this is the free one." }
+    "requires": [
+      { "id": "sequencer", "type": "module", "compatibility": { "minimum": "4.0.0", "verified": "4.3.2" }, "reason": "Its database is how JB2A's animations are found." },
+      { "id": "jb2a_patreon", "type": "module", "reason": "The animations." }
     ]
   },
   "esmodules": ["scripts/main.mjs"],

@@ -45,9 +45,10 @@ From then on, use the ability as you always do. When you place its area, the loo
 Each look can be changed for one ability:
 
 - **Colour:** paints the look in another colour, such as a purple fog.
-- **Strength:** how solid it is. Lower is fainter.
+- **Opacity:** how solid the whole look is. Lower is fainter.
+- **Intensity:** how much the pattern stands out, such as the cracks, bolts, swirls or clouds. At 0 the area is an even tint, 1 is the look's own, and 2 is bold.
 - **Size of the pattern:** makes the clouds or cracks larger or smaller. The area itself stays the same size.
-- **Speed:** how fast the animation plays.
+- **Speed:** how fast everything moves, from a tenth of the look's own speed to three times as fast. Lightning never flashes much faster than normal, because quick flashes can make people ill.
 - **Over creatures:** draws the look over the creatures in the area instead of under them, for thick fog.
 
 **Back to the look's own settings** undoes all of these.
@@ -62,8 +63,8 @@ To give a single area its own look, open that area's settings from the Regions t
 - A look on an area that is hidden from players is hidden too. You see it at half strength.
 - A look around a creature shows to a player only while they can see the creature, so it doesn't give away one that is out of sight or invisible.
 - If you also gave the ability an area animation in Automated Animations, both will play. Turn one of them off.
-- After you load Foundry, the animated art waits for your first click anywhere. Until then you only see the drifting colour. All of Foundry's videos work that way.
-- The animations come from JB2A, free or Patreon. Without it, a look is only a drifting colour.
+- After you load Foundry, the art stands still until your first click anywhere. All of Foundry's videos work that way.
+- The animations come from the JB2A Patreon pack. Without it, a look is only a drifting colour.
 
 ## Settings
 

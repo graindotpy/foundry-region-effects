@@ -12,8 +12,7 @@ https://github.com/graindotpy/foundry-region-effects/releases/latest/download/mo
 ```
 
 Foundry v14 only (verified 14.371, with dnd5e 6.1.2). Needs [Sequencer](https://foundryvtt.com/packages/sequencer) 4,
-whose database is how JB2A's files are found. The art comes from either JB2A pack, `jb2a_patreon` or `JB2A_DnD5e`. A
-manifest can't ask for "one of these two", so both are recommendations.
+whose database is how JB2A's files are found, and the JB2A Patreon pack (`jb2a_patreon`).
 
 ## Setting looks from a script
 
@@ -29,8 +28,9 @@ flags: { "grainserver-region-effects": { look: "miasma", opacity: 0.4 } }   // w
 | `look` | A name from the list below, or `custom` |
 | `colour` | `#rrggbb` (`color` works too) |
 | `opacity` | 0.05 to 1 |
+| `intensity` | 0 (an even tint) to 2 (bold), how much the pattern stands out. 1 is the look's own. |
 | `size` | 0.25 to 4, the size of the pattern |
-| `speed` | 0.1 to 3 |
+| `speed` | 0.1 to 3, of the art and of everything the shader moves |
 | `above` | `true` to draw over creatures |
 | `file` | A path, or a path in Sequencer's database such as `jb2a.fog_cloud.01.white`. Required for `custom`. |
 | `fill` | `auto`, `cover` (one picture), `tile` (repeated) or `drift` (two repeats sliding over each other) |

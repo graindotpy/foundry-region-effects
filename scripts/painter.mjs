@@ -54,6 +54,8 @@ export class LookPainter {
     uniforms.gloss = look.gloss ?? 0;
     uniforms.lightning = look.lightning ?? 0;
     uniforms.opacity = look.opacity;
+    uniforms.intensity = look.intensity;
+    this.shader.speed = look.speed;
     this.#useArt(findFile(look.art), look.speed);
   }
 

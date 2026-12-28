@@ -267,6 +267,20 @@ try {
   for ( let i = 0; i < 4; i++ ) { moving.push(await colourAt(1000, 850)); await settle(700); }
   check("it moves", moving.some(c => differ(c, moving[0]) >= 1), j(moving));
 
+  const pace = async speed => {
+    await api("set", reek, { look: "miasma", speed, intensity: speed === 1 ? 1 : 2 }); await loaded(); await settle(300);
+    return page.evaluate(async () => {
+      const { uniforms } = canvas.primary.children.find(c => c instanceof foundry.canvas.placeables.regions.RegionMesh).shader;
+      const from = uniforms.time, start = performance.now();
+      await new Promise(done => setTimeout(done, 1500));
+      return { rate: (uniforms.time - from) * 1000 / (performance.now() - start), intensity: uniforms.intensity, opacity: uniforms.opacity };
+    });
+  };
+  const [slow, usual, fast] = [await pace(0.5), await pace(1), await pace(3)];
+  check("speed moves everything, and intensity leaves the opacity alone", Math.abs(slow.rate - 0.5) < 0.1 && Math.abs(usual.rate - 1) < 0.15 && Math.abs(fast.rate - 3) < 0.4 && usual.intensity === 1 && fast.intensity === 2 && fast.opacity === usual.opacity, j({ slow, usual, fast }));
+  await shot("1c-miasma-intense");
+  await api("set", reek, "miasma"); await loaded();
+
   phase = "following";
   const follow = await page.evaluate(async () => {
     const token = canvas.tokens.placeables.find(t => t.document.name === "RE Abomination");
